@@ -8,7 +8,7 @@ import { districtBySlug, divisionById, variants, recordings, upazilas, thanas, d
 import { loadLiveBundle } from "@/lib/live-server";
 const terrainBn:Record<string,string>={haor:"হাওর","tea-garden":"চা বাগান",hills:"পাহাড়",char:"চর",coast:"উপকূল",
 sundarbans:"সুন্দরবন",river:"নদী",city:"শহর",paddy:"ধানক্ষেত",barind:"বরেন্দ্র",village:"গ্রাম","old-town":"পুরনো শহর"};
-export const revalidate = 60;
+export const revalidate = 30;
 export default async function DistrictPage({params}:{params:Promise<{slug:string}>}){
   const {slug}=await params; const d=districtBySlug(slug); if(!d)notFound();
   const live=await loadLiveBundle();

@@ -94,13 +94,10 @@ export async function POST(req: Request) {
     );
   }
 
-  // ডেমো মোড: ছোট অডিও data-URL হিসেবে মেমরিতে — অনুমোদনের পরেও শোনাবে
-  let demoUrl = stored?.url ?? "";
-  if (!demoUrl && bytes.length <= 1_500_000) {
-    const ext = /mp4|m4a/.test(baseType) ? "mp4" : /mpeg|mp3/.test(baseType) ? "mp3" : /ogg|opus/.test(baseType) ? "ogg" : "webm";
-    demoUrl = `data:${baseType || "audio/webm"};base64,${bytes.toString("base64")}`;
-    void ext;
-  }
+  // ডেমো মোড: অডিও মেমরিতে রাখি — অনুমোদনের পরে /api/recordings/audio দিয়ে বাজবে।
+  // (data-URL বানাই না — পাতার HTML বড় হয়ে যেত; আলাদা endpoint ছোট URL দেয়)
+  const DEMO_MAX = 4 * 1024 * 1024;
+  const demoData = !stored && bytes.length <= DEMO_MAX ? bytes.toString("base64") : "";
 
   const userId = await currentUserId();
 
@@ -192,7 +189,9 @@ export async function POST(req: Request) {
     status: "pending",
     createdAt: new Date().toISOString(),
     audioBytes: bytes.length,
-    audioUrl: demoUrl || undefined,
+    audioUrl: stored?.url || undefined,
+    audioData: demoData || undefined,
+    audioType: baseType || "audio/webm",
   });
 
   return NextResponse.json(

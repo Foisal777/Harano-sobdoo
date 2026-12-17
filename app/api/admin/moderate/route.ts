@@ -90,7 +90,11 @@ export async function GET() {
   const [fromDb] = await Promise.all([dbPending()]);
   const fromDemo: (PendingRec & { source: "demo" })[] = demoStore.recordings
     .filter((r) => r.status === "pending")
-    .map((r) => ({ ...r, source: "demo" as const }));
+    .map((r) => ({
+      ...r,
+      audioUrl: r.audioUrl || (r.audioData ? `/api/recordings/audio?id=${r.id}` : undefined),
+      source: "demo" as const,
+    }));
 
   return NextResponse.json({
     ok: true,

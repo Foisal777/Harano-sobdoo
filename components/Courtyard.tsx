@@ -15,6 +15,8 @@ import { DadaFigure, DadiFigure, MudirDokan, VillageLife } from "./DadaDadi";
 export interface CourtyardProps {
   district: District;
   variant?: Variant;
+  /** জেলার সব রূপ — প্রতিটি কণ্ঠের পাশে নিজের শব্দ দেখানোর জন্য */
+  variants?: Variant[];
   recordings: Recording[];
 }
 
@@ -170,7 +172,7 @@ function TerrainBackdrop({ terrain, night, era }: { terrain: Terrain; night: boo
 /* ------------------------------------------------------------------ */
 /* Main component                                                      */
 /* ------------------------------------------------------------------ */
-export default function Courtyard({ district, variant, recordings }: CourtyardProps) {
+export default function Courtyard({ district, variant, variants, recordings }: CourtyardProps) {
   const [era, setEra] = useState<Era>(2);
   const [quality, setQuality] = useState<Quality>("high");
   const [distance, setDistance] = useState(25); // 0 কাছে … 100 দূরে
@@ -199,8 +201,9 @@ export default function Courtyard({ district, variant, recordings }: CourtyardPr
   const night = hour < 6 || hour >= 18;
   const dusk = hour === 17 || hour === 5;
   const isStatic = quality === "2.5d" || reducedMotion;
-  const word = variant?.wordBn ?? district.nameBn;
   const active = recordings[Math.min(current, Math.max(0, recordings.length - 1))];
+  const activeWord = active ? variants?.find(v => v.id === active.variantId)?.wordBn : undefined;
+  const word = activeWord ?? variant?.wordBn ?? district.nameBn;
 
   /* day/night + reduced motion */
   useEffect(() => {
@@ -767,6 +770,9 @@ export default function Courtyard({ district, variant, recordings }: CourtyardPr
                       <span className="text-2xl" aria-hidden>{isPlaying ? "⏸" : "▶"}</span>
                       <span className="flex-1 min-w-0">
                         <span className="block font-bold truncate">
+                          {variants?.find(v => v.id === rec.variantId)?.wordBn
+                            ? `“${variants.find(v => v.id === rec.variantId)!.wordBn}” · `
+                            : ""}
                           {rec.voiceType === "dadi" ? "👵 দাদির কণ্ঠ" : "👴 দাদার কণ্ঠ"} · {rec.speakerName}
                         </span>
                         <span className={`block text-sm ${isPlaying ? "text-emerald-100" : "text-emerald-900/65"}`}>

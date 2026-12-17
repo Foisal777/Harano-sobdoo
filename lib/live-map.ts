@@ -44,6 +44,9 @@ interface DemoRec {
   status: string;
   createdAt: string;
   audioBytes: number;
+  audioUrl?: string;
+  audioData?: string;
+  audioType?: string;
 }
 
 export function mapDemoRecordings(rows: DemoRec[], bundle: LiveBundle): void {
@@ -75,6 +78,8 @@ export function mapDemoRecordings(rows: DemoRec[], bundle: LiveBundle): void {
       gender: (f.gender as Recording["gender"]) || "other",
       occupation: f.occupation || "",
       generation: (f.generation as Recording["generation"]) || "grandparent",
+      // অডিও: storage URL থাকলে সেটা, নয়তো ডেমো endpoint (approve-এর পরেই শোনা যায়)
+      audioUrl: r.audioUrl || (r.audioData ? `/api/recordings/audio?id=${r.id}` : undefined),
       status: "approved",
       votes: 0,
       isDemo: false,
