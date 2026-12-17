@@ -78,3 +78,14 @@ There are two kinds of "done": ✅ in-app done (works in demo mode, no accounts)
 8. **আসল সংগ্রহ শুরু:** পরিবার/এলাকার দাদা-দাদিদের কণ্ঠ রেকর্ড করা শুরু করুন — এটাই আসল কাজ। 🇧🇩
 
 কোনো ধাপে আটকালে error-এর লেখা বা screenshot Muse-কে পাঠান; কোন ধাপে আছেন সেটা বললেই হবে।
+
+### Professional upgrade pass (2026-12-17) ✅
+- Design system: tokens, refined cards/buttons/chips/inputs, focus rings, toasts, skeleton loading, empty states, sticky header with active nav, mobile bottom navigation, refined footer
+- Home: live stats, division quick entry, endangered carousel, trending voices, how-it-works, recent feed, dark-district first-voice CTA
+- Discovery: search suggestions + type filters, concept sort/generation sections/chorus highlight/share, district rank/weather/banyan progress/top words, compare swap + listen-both
+- Voice cards: waveform, play/pause, speed, vote animation + toast, share
+- Recording studio: step indicator + recording timer on light panel; courtyard: karaoke subtitle + voice queue position
+- Game: 10 rounds, streak bonus, best score, result screen; leaderboard podium + bars; vault PIN pad
+- Admin /foisal: stat cards + division/voice-type charts (/admin still 404, no public link)
+- SEO/OG metadata, PWA manifest + icon + shortcuts, skip link, reduced-motion respected
+- Verified: typecheck + build pass, production routes 200, /admin 404, vote/vault APIs OK. Demo limits unchanged.

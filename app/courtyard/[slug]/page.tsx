@@ -11,7 +11,7 @@ export default async function CourtyardPage({ params }: { params: Promise<{ slug
     <p><Link href={`/district/${d.slug}`}>← {d.nameBn}</Link></p>
     <h1 className="serifbn text-3xl">🏮 {d.nameBn}-এর উঠান</h1>
     <p className="opacity-85">দাদা-দাদির পাশে বসুন। ট্যাপ করলেই কণ্ঠ বাজবে — কাছে গেলে জোরে, দূরে গেলে আস্তে।</p>
-    <Courtyard district={d} variant={vs[0]} recordings={recs} />
+    <div className="panel-light"><Courtyard district={d} variant={vs[0]} recordings={recs} /></div>
     {recs.length===0 && <div className="card">এই উঠান এখনো নীরব। <Link href="/record">প্রথম কণ্ঠটি দিন →</Link></div>}
   </div>;
 }

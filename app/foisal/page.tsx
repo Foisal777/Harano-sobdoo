@@ -33,7 +33,28 @@ export default function AdminPage() {
     {msg&&<p className="card" role="status">{msg}</p>}
     <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
       {[["বিভাগ",divisions.length],["জেলা",districts.length],["ধারণা",concepts.length],["রূপ",variants.length],["কণ্ঠ (ডেমো)",recordings.length],["যাচাই বাকি",pending.filter(p=>p.status==="pending").length]].map(([k,n])=>
-        <div key={k} className="card text-center"><p className="text-3xl font-bold">{n}</p><p className="opacity-75">{k}</p></div>)}
+        <div key={k} className="card card-hover text-center"><p className="stat-num">{Number(n).toLocaleString("bn-BD")}</p><p className="opacity-75">{k}</p></div>)}
+    </section>
+    <section className="grid md:grid-cols-2 gap-4">
+      <div className="card"><h2 className="serifbn text-xl mb-3">📊 বিভাগ অনুযায়ী কণ্ঠ (ডেমো)</h2>
+        {divisions.map(div=>{const n=districts.filter(d=>d.divisionId===div.id)
+          .reduce((s,d)=>s+recordings.filter(r=>variants.some(v=>v.id===r.variantId&&v.districtId===d.id)).length,0);
+          const max=Math.max(1,...divisions.map(x=>districts.filter(d=>d.divisionId===x.id)
+            .reduce((s,d)=>s+recordings.filter(r=>variants.some(v=>v.id===r.variantId&&v.districtId===d.id)).length,0)));
+          return <div key={div.id} className="bar-row"><span>{div.nameBn}</span>
+            <span className="bar-track"><span className="bar-fill" style={{display:"block",width:(n/max*100)+"%"}}/></span>
+            <span className="text-right">{n.toLocaleString("bn-BD")}</span></div>;})}
+      </div>
+      <div className="card"><h2 className="serifbn text-xl mb-3">🎙️ কণ্ঠের ধরন (ডেমো)</h2>
+        {([["দাদার কণ্ঠ",recordings.filter(r=>r.voiceType==="dada").length],
+           ["দাদির কণ্ঠ",recordings.filter(r=>r.voiceType==="dadi").length],
+           ["বিপন্ন শব্দের রূপ",variants.filter(v=>v.endangered).length],
+           ["যাচাই বাকি",pending.filter(p=>p.status==="pending").length]] as [string,number][])
+          .map(([label,n])=><div key={label} className="bar-row"><span>{label}</span>
+            <span className="bar-track"><span className="bar-fill" style={{display:"block",width:(n/Math.max(1,recordings.length)*100)+"%"}}/></span>
+            <span className="text-right">{n.toLocaleString("bn-BD")}</span></div>)}
+        <p className="text-sm opacity-70 mt-3">Production-এ এই হিসাব Supabase থেকে আসবে।</p>
+      </div>
     </section>
     <section className="card"><h2 className="serifbn text-2xl mb-3">🎧 যাচাইয়ের সারি (moderation)</h2>
       {pending.length===0&&<p className="opacity-80">কোনো নতুন কণ্ঠ জমা পড়েনি।</p>}

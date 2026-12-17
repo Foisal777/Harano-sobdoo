@@ -583,6 +583,10 @@ export default function Courtyard({ district, variant, recordings }: CourtyardPr
         .hs-sway{animation:hs-sway 5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:bottom center}
         .hs-shimmer{animation:hs-shimmer 2.8s ease-in-out infinite}
         .hs-static *, .hs-static{animation:none !important}
+        .hs-karaoke{background:linear-gradient(90deg,#f4c46a,#f4c46a) no-repeat,linear-gradient(90deg,#fff,#fff) no-repeat;
+          background-size:0% 100%,100% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+          animation:hs-karaoke 2.6s linear forwards}
+        @keyframes hs-karaoke{to{background-size:100% 100%,100% 100%}}
       `}</style>
 
       {/* শিরোনাম + আবহাওয়া + মান */}
@@ -792,7 +796,7 @@ export default function Courtyard({ district, variant, recordings }: CourtyardPr
         {/* সাবটাইটেল */}
         <div className="absolute inset-x-0 bottom-0 flex justify-center pb-3 pointer-events-none px-3">
           <p className="bg-black/55 text-white rounded-2xl px-5 py-2 text-center backdrop-blur-sm">
-            <span className="text-2xl sm:text-3xl font-bold">“{word}”</span>
+            <span className={`text-2xl sm:text-3xl font-bold ${playingId ? "hs-karaoke" : ""}`}>“{word}”</span>
             {variant?.roman && <span className="block text-sm opacity-85">{variant.roman} · {district.nameBn}</span>}
           </p>
         </div>
@@ -821,6 +825,9 @@ export default function Courtyard({ district, variant, recordings }: CourtyardPr
               </button>
             </div>
 
+            <p className="text-center text-sm font-semibold text-emerald-900/75" aria-live="polite">
+              কণ্ঠের সারি · {bnNum(Math.min(current+1,recordings.length))} / {bnNum(recordings.length)}
+              {chorus ? " · 🎶 কোরাস চলছে" : playingId ? " · ▶ বাজছে" : ""}</p>
             <ul className="grid gap-2 sm:grid-cols-2">
               {recordings.map((rec, i) => {
                 const isPlaying = playingId === rec.id;

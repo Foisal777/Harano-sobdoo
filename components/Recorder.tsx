@@ -337,8 +337,22 @@ export default function Recorder({ conceptId, variantId, districtId, onDone }: R
   const recording = phase === "recording";
   const sending = phase === "sending";
 
+  const stepNow = !voiceType ? 1 : phase === "preview" || phase === "sending" || phase === "error" ? 3 : 2;
   return (
     <section aria-label="কণ্ঠ রেকর্ড করুন" className="w-full max-w-2xl mx-auto space-y-5">
+      <ol className="flex items-center gap-2" aria-label="রেকর্ডিংয়ের ধাপ">
+        {["কার কণ্ঠ","তথ্য ও রেকর্ড","শুনে পাঠান"].map((label,i)=>{
+          const n=i+1; const state=n<stepNow?"done":n===stepNow?"now":"todo";
+          return <li key={label} className="flex items-center gap-2 flex-1" aria-current={state==="now"?"step":undefined}>
+            <span className={`inline-flex items-center justify-center w-9 h-9 rounded-full font-bold shrink-0 ${
+              state==="done"?"bg-emerald-700 text-white":state==="now"?"bg-amber-400 text-amber-950 ring-4 ring-amber-200":"bg-emerald-900/10 text-emerald-900/60"}`}>
+              {state==="done"?"✓":bnNum(n)}</span>
+            <span className={`text-sm sm:text-base ${state==="now"?"font-bold text-emerald-950":"text-emerald-900/65"}`}>{label}</span>
+            {n<3&&<span className="flex-1 h-1 rounded bg-emerald-900/15" aria-hidden/>}
+          </li>;})}
+      </ol>
+      {recording && <p role="status" className="text-center font-bold text-rose-700">
+        🔴 রেকর্ড হচ্ছে · {fmtTime(seconds)} / {fmtTime(MAX_SECONDS)} — বাকি {fmtTime(MAX_SECONDS-seconds)}</p>}
       {inApp && (
         <div role="alert" className="bg-amber-50 border-2 border-amber-400 rounded-3xl p-5 text-amber-950 space-y-2">
           <p className="font-bold text-lg">📱 আপনি Facebook / Messenger অ্যাপের ভেতর থেকে এসেছেন</p>

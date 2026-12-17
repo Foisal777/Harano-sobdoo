@@ -1,1 +1,33 @@
-{"name":"হারানো শব্দ (Harano Shobdo)","short_name":"হারানো শব্দ","start_url":"/","display":"standalone","background_color":"#141a33","theme_color":"#141a33","lang":"bn","icons":[]}
+{
+ "name": "হারানো শব্দ (Harano Shobdo)",
+ "short_name": "হারানো শব্দ",
+ "description": "বাংলাদেশের কণ্ঠের জীবন্ত আর্কাইভ",
+ "start_url": "/",
+ "scope": "/",
+ "display": "standalone",
+ "background_color": "#141a33",
+ "theme_color": "#141a33",
+ "lang": "bn",
+ "icons": [
+  {
+   "src": "/icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "কণ্ঠ দিন",
+   "url": "/record"
+  },
+  {
+   "name": "মানচিত্র",
+   "url": "/map"
+  },
+  {
+   "name": "খেলা",
+   "url": "/game"
+  }
+ ]
+}
