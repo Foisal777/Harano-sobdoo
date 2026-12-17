@@ -22,8 +22,9 @@ export async function POST(req: Request) {
   if (baseType && !TYPES.includes(baseType))
     return NextResponse.json({ ok: false, message: `এই অডিও ফরম্যাট চলবে না (${baseType})` }, { status: 415 });
   const fields: Record<string, string> = {};
-  for (const k of ["voiceType","speakerName","ageGroup","gender","occupation","generation","districtId","conceptId","variantId","wordBn","conceptText"])
+  for (const k of ["voiceType","speakerName","ageGroup","gender","occupation","generation","districtId","conceptId","variantId","wordBn","wordText","conceptText","durationSeconds"])
     fields[k] = String(form.get(k) || "").slice(0, 200);
+  if (!fields.wordBn && fields.wordText) fields.wordBn = fields.wordText;
   const deleteCode = randomCode(12);
   const sb = supabaseAdmin();
   if (sb) {
