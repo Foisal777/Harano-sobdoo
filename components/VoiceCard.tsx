@@ -45,10 +45,11 @@ export default function VoiceCard({recording,variant}:{recording:Recording;varia
     else toast(j.message||"ভোট দেওয়া যায়নি");
   }
   async function report(){
-    const reason=prompt("রিপোর্টের কারণ লিখুন"); if(!reason)return;
-    await fetch("/api/recordings",{method:"PATCH",headers:{"Content-Type":"application/json"},
+    const reason=prompt("রিপোর্টের কারণ লিখুন (কমপক্ষে ৩ অক্ষর)"); if(!reason)return;
+    const res=await fetch("/api/recordings",{method:"PATCH",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({action:"report",recordingId:recording.id,reason})});
-    toast("রিপোর্ট পাঠানো হয়েছে। ধন্যবাদ।");
+    const j=await res.json().catch(()=>({}));
+    toast((j.ok? "রিপোর্ট পাঠানো হয়েছে। ধন্যবাদ।" : j.message)||"রিপোর্ট পাঠানো যায়নি");
   }
   async function share(){
     const url=`${location.origin}/share/${recording.id}`;

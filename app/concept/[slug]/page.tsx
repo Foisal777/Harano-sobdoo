@@ -5,12 +5,15 @@ import VoiceCard, { speakDemo } from "@/components/VoiceCard";
 import BdMap from "@/components/BdMap";
 import { EmptyState, SectionHead, bn, toast } from "@/components/ui";
 import { conceptById, variants, recordings, districtById } from "@/lib/data";
+import { useLiveBundle } from "@/lib/live-client";
 export default function ConceptPage({params}:{params:Promise<{slug:string}>}){
-  const {slug}=use(params); const c=conceptById(slug);
+  const {slug}=use(params);
+  const live=useLiveBundle();
+  const c=conceptById(slug)??live.concepts.find(x=>x.id===slug);
   const [voice,setVoice]=useState("all"),[age,setAge]=useState("all"),[gen,setGen]=useState("all"),
         [occ,setOcc]=useState("all"),[sort,setSort]=useState("votes"),[chorusAt,setChorusAt]=useState(-1);
-  const vs=useMemo(()=>variants.filter(v=>v.conceptId===slug),[slug]);
-  const recs=recordings.filter(r=>vs.some(v=>v.id===r.variantId)&&r.status==="approved"
+  const vs=useMemo(()=>[...variants,...live.variants].filter(v=>v.conceptId===slug),[slug,live.variants]);
+  const recs=[...recordings,...live.recordings].filter(r=>vs.some(v=>v.id===r.variantId)&&r.status==="approved"
     &&(voice==="all"||r.voiceType===voice)&&(age==="all"||r.ageGroup===age)
     &&(gen==="all"||r.generation===gen)&&(occ==="all"||r.occupation===occ))
     .sort((a,b)=>sort==="votes"?b.votes-a.votes:sort==="new"?b.createdAt.localeCompare(a.createdAt):a.speakerName.localeCompare(b.speakerName,"bn"));
@@ -48,7 +51,7 @@ export default function ConceptPage({params}:{params:Promise<{slug:string}>}){
         <select aria-label="কণ্ঠ" value={voice} onChange={e=>setVoice(e.target.value)}><option value="all">সব কণ্ঠ</option><option value="dada">দাদার কণ্ঠ</option><option value="dadi">দাদির কণ্ঠ</option></select>
         <select aria-label="বয়স" value={age} onChange={e=>setAge(e.target.value)}><option value="all">সব বয়স</option><option value="elder">প্রবীণ</option><option value="middle">মাঝবয়সী</option><option value="young">তরুণ</option><option value="child">শিশু</option></select>
         <select aria-label="প্রজন্ম" value={gen} onChange={e=>setGen(e.target.value)}><option value="all">সব প্রজন্ম</option><option value="grandparent">দাদা-দাদি</option><option value="parent">বাবা-মা</option><option value="child">নতুন</option></select>
-        <select aria-label="পেশা" value={occ} onChange={e=>setOcc(e.target.value)}><option value="all">সব পেশা</option>{[...new Set(recordings.map(r=>r.occupation))].map(o=><option key={o} value={o}>{o}</option>)}</select>
+        <select aria-label="পেশা" value={occ} onChange={e=>setOcc(e.target.value)}><option value="all">সব পেশা</option>{[...new Set([...recordings,...live.recordings].map(r=>r.occupation))].map(o=><option key={o} value={o}>{o}</option>)}</select>
         <select aria-label="সাজান" value={sort} onChange={e=>setSort(e.target.value)}><option value="votes">ভোট বেশি আগে</option><option value="new">নতুন আগে</option><option value="name">নাম অনুযায়ী</option></select>
       </div>
       {(voice!=="all"||age!=="all"||gen!=="all"||occ!=="all")&&
@@ -62,6 +65,6 @@ export default function ConceptPage({params}:{params:Promise<{slug:string}>}){
               {gr.map(r=><VoiceCard key={r.id} recording={r} variant={vs.find(v=>v.id===r.variantId)}/>)}
             </div></section>;})}
     <section><SectionHead eyebrow="মানচিত্র" title="🧭 শব্দের সীমানা" href="/map" linkLabel="বড় মানচিত্র"/>
-      <p className="opacity-85 mb-3">কোথায় এক শব্দ বদলে আরেক শব্দ হয়ে যায় — মানচিত্রে দেখুন।</p><BdMap compact/></section>
+      <p className="opacity-85 mb-3">কোথায় এক শব্দ বদলে আরেক শব্দ হয়ে যায় — মানচিত্রে দেখুন।</p><BdMap compact counts={live.counts}/></section>
   </div>;
 }

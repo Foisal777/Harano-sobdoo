@@ -259,8 +259,8 @@ export default function Recorder({ conceptId, variantId, districtId, onDone }: R
     else fd.append("conceptText", conceptText.trim());
     if (variantId) fd.append("variantId", variantId);
     else fd.append("wordText", wordText.trim());
-    fd.append("consent", "true");
-    if (ageGroup === "child") fd.append("guardianConsent", "true");
+    fd.append("consent", "yes");
+    if (ageGroup === "child") fd.append("guardianConsent", "yes");
     fd.append("durationSeconds", String(seconds));
     try {
       const res = await fetch("/api/recordings", { method: "POST", body: fd });
@@ -520,7 +520,6 @@ export default function Recorder({ conceptId, variantId, districtId, onDone }: R
         {previewUrl && (phase === "preview" || phase === "error" || sending) && (
           <div className="mt-4 bg-white rounded-2xl ring-1 ring-emerald-900/10 p-4">
             <p className="font-bold text-emerald-950 mb-2">▶ নিজের কণ্ঠ শুনে দেখুন</p>
-            {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
             <audio controls src={previewUrl} className="w-full min-h-[52px]" preload="metadata" />
           </div>
         )}

@@ -118,6 +118,8 @@ export interface BdMapProps {
   onSelect?: (district: District) => void;
   highlightVariantWord?: string;
   compact?: boolean;
+  /** লাইভ (Supabase/ডেমো-স্টোর) অতিরিক্ত কণ্ঠসংখ্যা — districtId → count */
+  counts?: Record<string, number>;
 }
 
 type Layer = "voices" | "endangered" | "rivers" | "names";
@@ -133,6 +135,7 @@ export default function BdMap({
   onSelect,
   highlightVariantWord,
   compact = false,
+  counts: liveCounts,
 }: BdMapProps) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const [view, setView] = useState<View>(HOME);
@@ -153,9 +156,9 @@ export default function BdMap({
 
   const counts = useMemo(() => {
     const m = new Map<string, number>();
-    for (const d of districts) m.set(d.id, districtVoiceCount(d.id));
+    for (const d of districts) m.set(d.id, districtVoiceCount(d.id) + (liveCounts?.[d.id] ?? 0));
     return m;
-  }, []);
+  }, [liveCounts]);
 
   const maxCount = useMemo(() => Math.max(1, ...counts.values()), [counts]);
 

@@ -5,15 +5,19 @@ import VoiceCard from "@/components/VoiceCard";
 import DistrictWeather from "@/components/DistrictWeather";
 import { EmptyState, ProgressBar, SectionHead, Stat } from "@/components/ui";
 import { districtBySlug, divisionById, variants, recordings, upazilas, thanas, districtVoiceCount, districts } from "@/lib/data";
+import { loadLiveBundle } from "@/lib/live-server";
 const terrainBn:Record<string,string>={haor:"হাওর","tea-garden":"চা বাগান",hills:"পাহাড়",char:"চর",coast:"উপকূল",
 sundarbans:"সুন্দরবন",river:"নদী",city:"শহর",paddy:"ধানক্ষেত",barind:"বরেন্দ্র",village:"গ্রাম","old-town":"পুরনো শহর"};
+export const revalidate = 60;
 export default async function DistrictPage({params}:{params:Promise<{slug:string}>}){
   const {slug}=await params; const d=districtBySlug(slug); if(!d)notFound();
-  const vs=variants.filter(v=>v.districtId===d.id);
-  const recs=recordings.filter(r=>vs.some(v=>v.id===r.variantId)&&r.status==="approved")
+  const live=await loadLiveBundle();
+  const allVariants=[...variants,...live.variants];
+  const vs=allVariants.filter(v=>v.districtId===d.id);
+  const recs=[...recordings,...live.recordings].filter(r=>vs.some(v=>v.id===r.variantId)&&r.status==="approved")
     .sort((a,b)=>b.votes-a.votes);
-  const count=districtVoiceCount(d.id);
-  const ranked=[...districts].map(x=>({id:x.id,n:districtVoiceCount(x.id)})).sort((a,b)=>b.n-a.n);
+  const count=districtVoiceCount(d.id)+(live.counts[d.id]??0);
+  const ranked=[...districts].map(x=>({id:x.id,n:districtVoiceCount(x.id)+(live.counts[x.id]??0)})).sort((a,b)=>b.n-a.n);
   const rank=ranked.findIndex(x=>x.id===d.id)+1;
   const treeSize=Math.min(130,40+count*10);
   const topWords=[...vs].sort((a,b)=>

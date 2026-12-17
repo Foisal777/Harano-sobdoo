@@ -1,10 +1,12 @@
 "use client";
 import { use, useState } from "react";
 import { recordings, variants, districtById, conceptById } from "@/lib/data";
+import { useLiveBundle } from "@/lib/live-client";
 export default function SharePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const r = recordings.find(x=>x.id===id);
-  const v = r ? variants.find(x=>x.id===r.variantId) : undefined;
+  const live = useLiveBundle();
+  const r = recordings.find(x=>x.id===id) ?? live.recordings.find(x=>x.id===id);
+  const v = r ? (variants.find(x=>x.id===r.variantId) ?? live.variants.find(x=>x.id===r.variantId)) : undefined;
   const [msg,setMsg]=useState("");
   if (!r || !v) return <div className="card">কণ্ঠটি পাওয়া যায়নি।</div>;
   const d = districtById(v.districtId), c = conceptById(v.conceptId);
