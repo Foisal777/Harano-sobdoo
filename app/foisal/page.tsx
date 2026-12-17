@@ -5,14 +5,14 @@ import type { SiteSettings } from "@/lib/types";
 export const dynamic = "force-dynamic";
 export default function AdminPage() {
   const [authed,setAuthed]=useState(false),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[msg,setMsg]=useState("");
-  const [pending,setPending]=useState<any[]>([]),[audit,setAudit]=useState<string[]>([]);
+  const [pending,setPending]=useState<any[]>([]),[audit,setAudit]=useState<string[]>([]),[demo,setDemo]=useState<any>(null),[hiddenDemo,setHiddenDemo]=useState<string[]>([]);
   const [settings,setSettings]=useState<SiteSettings>(defaultSettings);
   const [newPlace,setNewPlace]=useState("");
   useEffect(()=>{ document.title="অ্যাডমিন — হারানো শব্দ";
     try{ const raw=localStorage.getItem("hs-settings"); if(raw) setSettings({...defaultSettings,...JSON.parse(raw)}); }catch{}
     load();
   },[]);
-  async function load(){ const r=await fetch("/api/admin/moderate"); if(r.ok){ const j=await r.json(); setAuthed(true); setPending(j.pending||[]); setAudit(j.audit||[]); } }
+  async function load(){ const r=await fetch("/api/admin/moderate"); if(r.ok){ const j=await r.json(); setAuthed(true); setPending(j.pending||[]); setAudit(j.audit||[]); setDemo(j.demo||null); } }
   async function login(e:React.FormEvent){ e.preventDefault();
     const r=await fetch("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});
     const j=await r.json(); if(j.ok){ setAuthed(true); setMsg(j.demo?"ডেমো অ্যাডমিন মোড — .env-এ ADMIN_EMAIL/ADMIN_PASSWORD সেট করুন।":""); load(); } else setMsg(j.message); }
@@ -84,7 +84,27 @@ export default function AdminPage() {
       <h3 className="serifbn text-xl mt-5">⭐ ফিচার্ড শব্দ</h3>
       <p>{concepts.filter(c=>settings.featuredConceptIds.includes(c.id)).map(c=>c.textBn).join(" · ")}</p>
       <h3 className="serifbn text-xl mt-5">🧹 ডেমো তথ্য</h3>
-      <p className="opacity-85">ডেমো শব্দ/কণ্ঠ is_demo হিসেবে চিহ্নিত। SQL-এ এক লাইনে মোছা যায়: <code>delete from recordings where is_demo; delete from variants where is_demo; delete from concepts where is_demo;</code></p>
+      <p className="opacity-85">সেট করা ডেমো শব্দ/কণ্ঠ Supabase connect করার পরেও শোনা যাবে (is_demo চিহ্নিত)। চাইলে এখান থেকে সব একসাথে, বা একটা একটা করে মুছে ফেলুন — আসল user-এর কণ্ঠে হাত পড়বে না।</p>
+      {demo?.db
+        ? <p className="mt-2">ডেটাবেসে ডেমো: কণ্ঠ {demo.db.recordings}টি · রূপ {demo.db.variants}টি · ধারণা {demo.db.concepts}টি</p>
+        : <p className="mt-2 opacity-80">Supabase এখনো connect হয়নি — app-এর ভেতরের ডেমো কণ্ঠ {demo?.seeded?.length??0}টি শোনা যাচ্ছে।</p>}
+      <button className="btn btn-danger mt-3" onClick={async()=>{
+        if(!confirm("সব ডেমো শব্দ ও কণ্ঠ মুছে ফেলবেন? আসল user-এর কণ্ঠ মুছবে না।"))return;
+        const r=await fetch("/api/admin/moderate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"delete-all-demo"})});
+        const j=await r.json(); setMsg(j.message||"মুছে ফেলা হয়েছে।"); setHiddenDemo((demo?.seeded||[]).map((x:any)=>x.id)); load();
+      }}>🗑️ সব ডেমো মুছে ফেলুন</button>
+      <div className="mt-4">
+        {(demo?.seeded||[]).filter((x:any)=>!hiddenDemo.includes(x.id)).map((x:any)=>
+          <p key={x.id} className="py-2 flex gap-2 flex-wrap items-center" style={{borderTop:"1px solid rgba(246,236,217,.12)"}}>
+            <span>{x.voiceType==="dada"?"👴":"👵"}</span><strong>“{x.word}”</strong>
+            <span className="opacity-80">{x.speaker}</span><span className="badge">ডেমো</span>
+            <button className="btn btn-ghost btn-sm ml-auto" onClick={async()=>{
+              if(!confirm(`ডেমো কণ্ঠ “${x.word}” মুছবেন?`))return;
+              await fetch("/api/admin/moderate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"delete-demo-item",id:x.id})});
+              setHiddenDemo(h=>[...h,x.id]); setMsg("একটি ডেমো কণ্ঠ মোছা হয়েছে।"); load();
+            }}>মুছুন</button>
+          </p>)}
+      </div>
     </section>
     <section className="card"><h2 className="serifbn text-2xl mb-2">📜 অডিট লগ ও রিপোর্ট</h2>
       {audit.length===0?<p className="opacity-80">এখনো কোনো ঘটনা নেই।</p>:audit.map((a,i)=><p key={i} className="text-sm py-1">{a}</p>)}

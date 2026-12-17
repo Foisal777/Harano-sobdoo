@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { defaultSettings } from "@/lib/data";
 import type { SiteSettings } from "@/lib/types";
 import { Toasts } from "@/components/ui";
+import { Avatar, useAuth } from "@/components/AuthProvider";
 export function useSettings(): SiteSettings {
   const [s,setS]=useState<SiteSettings>(defaultSettings);
   useEffect(()=>{try{const raw=localStorage.getItem("hs-settings");if(raw)setS({...defaultSettings,...JSON.parse(raw)});}catch{}},[]);
@@ -12,10 +13,11 @@ export function useSettings(): SiteSettings {
 }
 const nav:[string,string,string][]=[["/","হোম","🏠"],["/map","মানচিত্র","🗺️"],["/record","কণ্ঠ দিন","🎙️"],
 ["/compare","তুলনা","⚖️"],["/game","খেলা","🎲"],["/leaderboard","লিডারবোর্ড","🏆"],["/vault","ভল্ট","🔐"],["/indigenous","আদিবাসী ভাষা","🌿"]];
-const bottom:[string,string,string][]=[["/","হোম","🏠"],["/map","মানচিত্র","🗺️"],["/record","কণ্ঠ দিন","🎙️"],["/game","খেলা","🎲"],["/leaderboard","সেরা","🏆"]];
+const bottom:[string,string,string][]=[["/","হোম","🏠"],["/map","মানচিত্র","🗺️"],["/record","কণ্ঠ দিন","🎙️"],["/leaderboard","সেরা","🏆"],["/profile","প্রোফাইল","🌾"]];
 function isActive(path:string,href:string){return href==="/"?path==="/":path.startsWith(href);}
 export function Header(){
   const path=usePathname()||"/"; const [en,setEn]=useState(false);
+  const { user, profile, signInWithGoogle, signOut } = useAuth();
   useEffect(()=>{setEn(localStorage.getItem("hs-lang")==="en");},[]);
   return <>
   <a href="#main" className="skip-link">মূল অংশে যান</a>
@@ -29,10 +31,20 @@ export function Header(){
       <nav className="desktop-nav flex gap-1 flex-wrap ml-auto items-center" aria-label="প্রধান মেনু">
         {nav.map(([href,label,icon])=><Link key={href} href={href} aria-current={isActive(path,href)?"page":undefined}
           className={`nav-link ${isActive(path,href)?"active":""}`}><span aria-hidden>{icon}</span>{label}</Link>)}
+        {user
+          ? <span className="flex items-center gap-1">
+              <Link href="/profile" className={`nav-link ${isActive(path,"/profile")?"active":""}`} aria-label="আমার প্রোফাইল">
+                <Avatar profile={profile} size={26}/>{profile?.display_name?.trim()?.split(" ")[0]||"প্রোফাইল"}</Link>
+              <button className="chip" onClick={signOut}>লগআউট</button>
+            </span>
+          : <button className="chip" onClick={()=>signInWithGoogle("/profile")} title="Google login করলে নাম leaderboard-এ save হবে; login ছাড়াও সব করা যায়">
+              <span aria-hidden style={{fontWeight:800}}>G</span> লগইন</button>}
         <button className="chip" aria-label="ভাষা বদলান"
           onClick={()=>{const v=!en;setEn(v);localStorage.setItem("hs-lang",v?"en":"bn");document.documentElement.lang=v?"en":"bn";}}>{en?"বাংলা":"EN"}</button>
       </nav>
-      <Link href="/record" className="btn btn-sm ml-auto sm:hidden">🎙️ কণ্ঠ দিন</Link>
+      {user
+        ? <Link href="/profile" className="ml-auto sm:hidden" aria-label="আমার প্রোফাইল"><Avatar profile={profile} size={38}/></Link>
+        : <button className="chip ml-auto sm:hidden" onClick={()=>signInWithGoogle("/profile")} aria-label="Google দিয়ে লগইন করুন"><span aria-hidden style={{fontWeight:800}}>G</span> লগইন</button>}
     </div>
     <div className="gamchha" aria-hidden />
   </header>

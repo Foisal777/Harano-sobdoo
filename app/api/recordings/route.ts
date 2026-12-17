@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { demoStore, randomCode } from "@/lib/store";
 import { supabaseAdmin } from "@/lib/supabase";
+import { currentUserId } from "@/lib/auth-server";
 export const runtime = "nodejs";
 const MAX = 8 * 1024 * 1024;
 const TYPES = ["audio/webm", "audio/mp4", "audio/mpeg", "audio/ogg", "audio/wav", "audio/x-m4a"];
@@ -27,16 +28,19 @@ export async function POST(req: Request) {
   if (!fields.wordBn && fields.wordText) fields.wordBn = fields.wordText;
   const deleteCode = randomCode(12);
   const sb = supabaseAdmin();
+  // Google login থাকলে কণ্ঠটা user-এর প্রোফাইলে জমে; guest-এরটাও জমা পড়ে, নামে save হয় না।
+  const userId = await currentUserId();
   if (sb) {
     // Production path: audio goes to R2 via /api/upload-url; row inserted pending moderation.
     const { error } = await sb.from("recordings").insert({
       voice_type: voiceType, speaker_name: fields.speakerName, age_group: fields.ageGroup,
       gender: fields.gender, occupation: fields.occupation, generation: fields.generation,
-      status: "pending", delete_code_hash: deleteCode, is_demo: false,
+      transcript_bn: fields.wordBn || null, consent: true, session_id: userId ?? "guest",
+      user_id: userId, status: "pending", delete_code_hash: deleteCode, is_demo: false,
     });
     if (error) return NextResponse.json({ ok: false, message: "সংরক্ষণ ব্যর্থ — আবার চেষ্টা করুন" }, { status: 500 });
   } else {
-    demoStore.recordings.push({ id: crypto.randomUUID(), fields, deleteCode, status: "pending", createdAt: new Date().toISOString(), audioBytes: audio.size });
+    demoStore.recordings.push({ id: crypto.randomUUID(), fields: { ...fields, userId: userId ?? "" }, deleteCode, status: "pending", createdAt: new Date().toISOString(), audioBytes: audio.size });
   }
   return NextResponse.json({ ok: true, deleteCode, message: "ধন্যবাদ! কণ্ঠটি যাচাইয়ের (moderation) পর প্রকাশিত হবে। ডিলিট কোডটি যত্নে রাখুন।" });
 }

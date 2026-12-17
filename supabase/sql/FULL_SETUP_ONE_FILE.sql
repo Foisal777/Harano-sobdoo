@@ -860,12 +860,148 @@ on conflict (id) do nothing;
 -- delete from public.capsules   where is_demo = true;
 -- delete from public.family_vaults where is_demo = true;
 
+
+-- ---------------------------------------------------------------------
+-- 14. Google login + প্রোফাইল + leaderboard (idempotent — আবার চালালেও নিরাপদ)
+--     Google sign-in শুধু leaderboard-এ নাম/পয়েন্ট save করার জন্য।
+--     Login ছাড়াও সবাই সব দেখতে/শুনতে/রেকর্ড/ভোট/খেলতে পারবে —
+--     শুধু সেগুলো কারো নামে save হবে না।
+--     চালু করতে: Supabase Dashboard → Authentication → Providers → Google
+--     (README-তে ধাপে ধাপে দেওয়া আছে)।
+-- ---------------------------------------------------------------------
+alter table public.profiles add column if not exists avatar_url    text;
+alter table public.profiles add column if not exists district_slug text;
+alter table public.profiles add column if not exists bio           text;
+alter table public.profiles add column if not exists points        int not null default 0;
+alter table public.profiles add column if not exists game_best     int not null default 0;
+
+alter table public.recordings add column if not exists user_id        uuid references auth.users(id) on delete set null;
+alter table public.recordings add column if not exists age_group      text;
+alter table public.recordings add column if not exists gender         text;
+alter table public.recordings add column if not exists occupation     text;
+alter table public.recordings add column if not exists generation     text;
+alter table public.recordings add column if not exists delete_code_hash text;
+create index if not exists idx_recordings_user on public.recordings(user_id);
+
+alter table public.votes add column if not exists user_id uuid references auth.users(id) on delete set null;
+create index if not exists idx_votes_user on public.votes(user_id);
+alter table public.variants add column if not exists created_by uuid;
+
+create table if not exists public.game_scores (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  score      int not null check (score >= 0),
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_game_scores_user on public.game_scores(user_id);
+alter table public.game_scores enable row level security;
+drop policy if exists game_scores_own_read on public.game_scores;
+create policy game_scores_own_read on public.game_scores
+  for select to authenticated using (user_id = auth.uid() or public.is_admin());
+drop policy if exists game_scores_admin_all on public.game_scores;
+create policy game_scores_admin_all on public.game_scores
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- Google থেকে নাম/ছবি নিয়ে profile বানানো (আগের trigger-এর উন্নত রূপ)
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (id, email, display_name, avatar_url, role)
+  values (
+    new.id,
+    new.email,
+    coalesce(new.raw_user_meta_data ->> 'full_name',
+             new.raw_user_meta_data ->> 'name',
+             new.raw_user_meta_data ->> 'display_name',
+             split_part(new.email, '@', 1)),
+    coalesce(new.raw_user_meta_data ->> 'avatar_url',
+             new.raw_user_meta_data ->> 'picture'),
+    'user'
+  )
+  on conflict (id) do update
+    set avatar_url   = coalesce(public.profiles.avatar_url, excluded.avatar_url),
+        display_name = coalesce(public.profiles.display_name, excluded.display_name);
+  return new;
+end;
+$$;
+-- আগে থেকে থাকা user-দের profile-এ Google-এর নাম/ছবি বসানো:
+update public.profiles p
+set display_name = coalesce(p.display_name, u.raw_user_meta_data ->> 'full_name', u.raw_user_meta_data ->> 'name'),
+    avatar_url   = coalesce(p.avatar_url, u.raw_user_meta_data ->> 'avatar_url', u.raw_user_meta_data ->> 'picture')
+from auth.users u
+where u.id = p.id;
+
+-- Leaderboard-এর জন্য profile সবার পড়া যাবে (নাম/ছবি/জেলা/পয়েন্ট);
+-- নিজেরটা নিজে edit করা যাবে, কিন্তু role/points নিজে বদলানো যাবে না।
+drop policy if exists profiles_public_read on public.profiles;
+create policy profiles_public_read on public.profiles
+  for select to anon, authenticated using (true);
+drop policy if exists profiles_own_update on public.profiles;
+create policy profiles_own_update on public.profiles
+  for update to authenticated
+  using (id = auth.uid()) with check (id = auth.uid());
+
+create or replace function public.protect_profile_fields()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.is_admin() and auth.uid() is not null then
+    new.role := old.role;
+    new.points := old.points;
+    new.game_best := old.game_best;
+    new.email := old.email;
+  end if;
+  new.updated_at := now();
+  return new;
+end;
+$$;
+drop trigger if exists protect_profile_fields on public.profiles;
+create trigger protect_profile_fields
+  before update on public.profiles
+  for each row execute function public.protect_profile_fields();
+
+-- ---------------------------------------------------------------------
+-- 15. ডেমো কণ্ঠ seed — Supabase connect করার পরেও শোনা যাবে।
+--     is_demo = true, status = 'approved', transcript-এ শব্দটা থাকে
+--     (app ডেমো উচ্চারণে শোনায়)। Admin panel (/foisal) থেকে
+--     "সব ডেমো মুছে ফেলুন" দিয়ে একসাথে, বা একটা একটা করে মোছা যায়।
+-- ---------------------------------------------------------------------
+insert into public.recordings
+  (variant_id, concept_id, district_id, voice_type, speaker_name,
+   age_group, gender, occupation, generation, transcript_bn,
+   consent, status, is_demo, session_id, vote_count)
+select v.id, v.concept_id, v.district_id,
+       case when row_number() over (order by v.word_bn) % 2 = 1 then 'dada'::public.voice_type
+            else 'dadi'::public.voice_type end,
+       case when row_number() over (order by v.word_bn) % 2 = 1
+            then 'ডেমো দাদা (' || di.name_bn || ')' else 'ডেমো দাদি (' || di.name_bn || ')' end,
+       'elder',
+       case when row_number() over (order by v.word_bn) % 2 = 1 then 'male' else 'female' end,
+       'কৃষক', 'grandparent', v.word_bn,
+       true, 'approved', true, 'demo-seed', 5
+from public.variants v
+join public.districts di on di.id = v.district_id
+where v.is_demo = true
+  and not exists (
+    select 1 from public.recordings r
+    where r.variant_id = v.id and r.is_demo = true
+  );
+
 -- ---------------------------------------------------------------------
 -- 13. সফলতার চিহ্ন / Success marker
 -- ---------------------------------------------------------------------
 select 'FULL SETUP DONE' as result,
        (select count(*) from public.divisions) as divisions,
        (select count(*) from public.districts) as districts,
-       (select count(*) from public.concepts  where is_demo) as demo_concepts;
+       (select count(*) from public.concepts  where is_demo) as demo_concepts,
+       (select count(*) from public.recordings where is_demo) as demo_voices,
+       (select count(*) from public.profiles) as profiles;
 -- উপরে divisions = 8 আর districts = 64 দেখলেই বুঝবেন সব ঠিক আছে ✅
 -- divisions = 8 and districts = 64 means everything is correct ✅

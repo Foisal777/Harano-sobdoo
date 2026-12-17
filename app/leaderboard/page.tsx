@@ -2,6 +2,7 @@ import Link from "next/link";
 import { bn } from "@/lib/format";
 import { SectionHead } from "@/components/ui";
 import { divisions, districts, districtVoiceCount, variants, recordings } from "@/lib/data";
+import UserLeaderboard from "@/components/UserLeaderboard";
 export default function Leaderboard(){
   const byDistrict=[...districts].map(d=>({d,n:districtVoiceCount(d.id)})).sort((a,b)=>b.n-a.n);
   const byDivision=divisions.map(div=>({div,n:districts.filter(d=>d.divisionId===div.id)
@@ -13,7 +14,8 @@ export default function Leaderboard(){
   const maxDist=Math.max(1,...byDistrict.map(x=>x.n));
   return <div className="flex flex-col gap-7 reveal">
     <div><p className="eyebrow">সম্মাননা</p><h1 className="serifbn text-3xl sm:text-4xl">🏆 লিডারবোর্ড</h1>
-    <p className="opacity-85 mt-1">কোন এলাকার কণ্ঠ সবচেয়ে বেশি জ্বলছে (ডেমো তথ্যসহ)।</p></div>
+    <p className="opacity-85 mt-1">কোন এলাকার কণ্ঠ সবচেয়ে বেশি জ্বলছে (ডেমো তথ্যসহ)। Google login করা মানুষের নামও এখানেই ওঠে।</p></div>
+    <UserLeaderboard/>
     <section aria-label="সেরা তিন জেলা">
       <div className="grid grid-cols-3 gap-3 items-end">
         {podium.map(({d,n},i)=><Link key={d.id} href={`/district/${d.slug}`}

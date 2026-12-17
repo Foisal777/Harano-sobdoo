@@ -3,9 +3,9 @@
 > **বাংলাদেশের মুখের ভাষার জীবন্ত আর্কাইভ — দাদা-দাদির কণ্ঠে।**
 > A living voice archive of how Bangladesh actually speaks, district by district, in the voices of our grandparents.
 
-হারানো শব্দ হলো একটা Bangla-first ওয়েব অ্যাপ যেখানে বাংলাদেশের ৮ বিভাগ, ৬৪ জেলার মানুষ নিজের এলাকার শব্দ, উচ্চারণ আর দাদা-দাদির কণ্ঠ রেকর্ড করে জমা রাখতে পারে — যাতে হারিয়ে যাওয়া শব্দগুলো আর হারায় না। Visitor-এর login লাগে না; শুধু admin panel (`/foisal`) password দিয়ে সুরক্ষিত।
+হারানো শব্দ হলো একটা Bangla-first ওয়েব অ্যাপ যেখানে বাংলাদেশের ৮ বিভাগ, ৬৪ জেলার মানুষ নিজের এলাকার শব্দ, উচ্চারণ আর দাদা-দাদির কণ্ঠ রেকর্ড করে জমা রাখতে পারে — যাতে হারিয়ে যাওয়া শব্দগুলো আর হারায় না। Visitor-এর login লাগে না — সবাই সব দেখতে/শুনতে পারবে; Google login করলে নাম leaderboard-এ save হবে। Admin panel (`/foisal`) password দিয়ে সুরক্ষিত।
 
-Harano Shobdo is a Bangla-first web app where people across Bangladesh's 8 divisions and 64 districts record their local words, pronunciations, and their grandparents' voices — so disappearing words stop disappearing. Visitors need no login; only the admin panel (`/foisal`) is password-protected.
+Harano Shobdo is a Bangla-first web app where people across Bangladesh's 8 divisions and 64 districts record their local words, pronunciations, and their grandparents' voices — so disappearing words stop disappearing. Visitors need no login to browse/listen/record/vote/play; Google sign-in saves their name, profile and points on the leaderboard. The admin panel (`/foisal`) is password-protected.
 
 ---
 
@@ -20,6 +20,7 @@ Harano Shobdo is a Bangla-first web app where people across Bangladesh's 8 divis
 - **"এটাই বলি" ভোট** — নিজের এলাকায় যেভাবে বলা হয় তাতে ভোট
 - **তুলনা (Compare) ও কোরাস (Chorus)** — দুই জেলার উচ্চারণ পাশাপাশি, অনেক কণ্ঠ একসাথে
 - **জেলা অনুমান খেলা (District-guessing game)** ও **লিডারবোর্ড (Leaderboards)**
+- **Google login + প্রোফাইল (`/profile`)** — নাম/ছবি/জেলা edit করে save, পয়েন্ট ও badge; login ছাড়াও সব চলবে, শুধু save হবে না
 - **পরিবারের ভল্ট ও টাইম ক্যাপসুল (Family vault / Time capsule)** — ভবিষ্যতের জন্য কণ্ঠ জমা
 - **আদিবাসী ভাষা বিভাগ (Indigenous languages section)**
 - **Admin panel শুধু `/foisal`-এ** — `/admin` ইচ্ছা করেই 404 দেয়, public পেজে admin-এর কোনো link নেই
@@ -134,6 +135,62 @@ end as result;
 
 ---
 
+## Google login চালু করা / Enable Google sign-in (leaderboard-এর জন্য)
+
+Google login **শুধু** leaderboard-এ নাম/ছবি/পয়েন্ট save করার জন্য। Login ছাড়াও সবাই সব দেখতে, শুনতে, রেকর্ড করতে, ভোট দিতে, খেলতে পারবে — শুধু সেগুলো কারো নামে save হয়ে থাকবে না। খরচ: **সম্পূর্ণ free** (Supabase free plan + Google Cloud free)।
+
+আগে উপরের Supabase সেটআপ (এক ফাইল SQL) শেষ করুন, তারপর:
+
+### ধাপ ১ — Google Cloud-এ OAuth client বানানো
+1. https://console.cloud.google.com → উপরে project বেছে নিন, না থাকলে **New Project** → নাম `harano-shobdo` → **Create**।
+2. বাম মেনু → **APIs & Services** → **OAuth consent screen** → **External** → **Create**।
+3. App name: `হারানো শব্দ`, User support email: নিজের email, Developer contact: নিজের email → **Save and Continue** করে বাকি ধাপগুলো শেষ করুন।
+4. বাম মেনু → **APIs & Services** → **Credentials** → **+ Create Credentials** → **OAuth client ID**।
+5. Application type: **Web application**, Name: `Harano Shobdo Web`।
+6. **Authorized redirect URIs**-তে **+ Add URI** করে এই ঠিকানাটা বসান (নিজের Supabase project ref বসাবেন — Supabase Dashboard → Project Settings → API → Project URL-এ পাবেন):
+   ```
+   https://<your-project-ref>.supabase.co/auth/v1/callback
+   ```
+7. **Create** → **Client ID** আর **Client Secret** কপি করে রাখুন।
+
+### ধাপ ২ — Supabase-এ Google provider চালু করা
+1. Supabase Dashboard → বাম মেনু **Authentication** → **Providers** (বা **Sign In / Providers**)।
+2. তালিকায় **Google** খুলুন → **Enable** ON করুন।
+3. ধাপ ১-এর **Client ID** আর **Client Secret** বসান → **Save**।
+
+### ধাপ ৩ — Redirect URL বসানো
+1. Supabase → **Authentication** → **URL Configuration**।
+2. **Site URL**: live site-এর ঠিকানা, যেমন `https://harano-shobdo.vercel.app` (local test-এ `http://localhost:3000`)।
+3. **Redirect URLs**-তে একে একে যোগ করুন:
+   ```
+   http://localhost:3000/auth/callback
+   https://harano-shobdo.vercel.app/auth/callback
+   ```
+   (নিজের আসল Vercel domain বসাবেন।)
+4. **Save**।
+
+### ধাপ ৪ — Env বসিয়ে redeploy
+`.env.local` আর Vercel-এ এই তিনটা থাকলেই হবে (নতুন কোনো key লাগে না — Google-এর Client ID/Secret Supabase-এর ভেতরেই থাকে, website-এ বসাতে হয় না):
+
+```
+NEXT_PUBLIC_SUPABASE_URL=https://<your-project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon public key>
+NEXT_PUBLIC_SITE_URL=https://harano-shobdo.vercel.app
+```
+
+তারপর Vercel-এ **Redeploy** করুন। Site খুলে উপরে **G লগইন** বাটনে ক্লিক করলে Google-এর পেজ আসবে, login শেষে **আমার প্রোফাইল** (`/profile`) খুলবে — নাম/জেলা/ছবি edit করে save করলেই **leaderboard**-এ নাম উঠবে।
+
+### Google login কাজ না করলে
+- **"redirect_uri_mismatch"** → ধাপ ১-এর ৬ নম্বরে Supabase callback URL হুবহু মেলেনি। Project ref ঠিক আছে কিনা দেখুন।
+- **Login শেষে profile-এ ফিরে আসে না / login=failed** → ধাপ ৩-এর Redirect URLs-তে নিজের domain-এর `/auth/callback` নেই।
+- **বাটনে ক্লিক করলে "Google login এখনো চালু হয়নি"** → `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` বসানো হয়নি, বা বসিয়ে redeploy করা হয়নি।
+- **নাম leaderboard-এ উঠছে না** → এক ফাইল SQL-টা সর্বশেষ version দিয়ে আবার Run করুন (আবার চালানো নিরাপদ), তারপর logout করে আবার Google login করুন।
+
+### ডেমো কণ্ঠ ও মোছা
+সেট করা ডেমো শব্দ/কণ্ঠ Supabase connect করার পরেও শোনা যাবে (সব `is_demo` চিহ্নিত, SQL-এর ১৫ নম্বর অংশে seed হয়)। মুছতে চাইলে admin panel **`/foisal`** → **🧹 ডেমো তথ্য** → **সব ডেমো মুছে ফেলুন**, অথবা তালিকা থেকে একটা একটা করে **মুছুন**। আসল user-এর কণ্ঠে হাত পড়বে না।
+
+---
+
 ## Cloudflare R2 (audio storage) সেটআপ
 
 1. https://dash.cloudflare.com → login (free account)।
@@ -224,7 +281,7 @@ Error-এর লেখাটা হুবহু কপি করে Muse-কে 
 
 - **Demo mode** (Supabase/R2 key ছাড়া): site পুরোপুরি দেখা ও ঘাঁটা যাবে, কিন্তু data browser-এর ভেতরেই থাকবে — অন্য কেউ দেখতে পাবে না, browser data মুছলে হারিয়ে যাবে। Demo শব্দ/কণ্ঠ সবসময় "demo/উদাহরণ" চিহ্নিত — ওগুলো আসল মানুষের রেকর্ডিং না।
 - **Live mode** (Supabase SQL + R2 + Vercel env ঠিকঠাক বসানো): visitor-দের রেকর্ডিং সত্যিকারের database-এ জমা হবে, admin approve করলে সবার জন্য প্রকাশ পাবে, audio R2 থেকে বাজবে।
-- Live করার আগে SQL ফাইলের শেষের commented delete দিয়ে demo data মুছে ফেলা ভালো, যাতে আসল আর্কাইভে উদাহরণ মিশে না থাকে।
+- ডেমো কণ্ঠ Supabase connect করার পরেও শোনা যাবে; মুছতে চাইলে admin panel (`/foisal` → 🧹 ডেমো তথ্য) থেকে সব একসাথে বা একটা একটা করে মুছুন।
 - কোনো feature "আছে" বললেও সেটা live account ছাড়া যাচাই করা যায়নি — এমন জিনিস `PROGRESS.md`-তে আলাদা করে লেখা আছে।
 
 ## Folder structure

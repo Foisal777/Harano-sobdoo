@@ -23,7 +23,11 @@ export default function GamePage(){
   }
   function next(){
     if(round+1>=TOTAL){setDone(true);
-      if(score>best){localStorage.setItem("hs-game-best",String(score));setBest(score);} return;}
+      if(score>best){localStorage.setItem("hs-game-best",String(score));setBest(score);}
+      // Google login থাকলে স্কোর leaderboard পয়েন্টে save হবে; guest-এরটা শুধু browser-এ।
+      fetch("/api/game-score",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({score})})
+        .then(r=>r.json()).then(j=>{if(j.saved)toast("⭐ স্কোর leaderboard-এ save হয়েছে");}).catch(()=>{});
+      return;}
     setPicked("");setRound(r=>r+1);
   }
   function restart(){setRound(0);setScore(0);setStreak(0);setPicked("");setDone(false);setSeed(s=>s+1);}

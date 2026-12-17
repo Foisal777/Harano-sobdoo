@@ -91,3 +91,12 @@ There are two kinds of "done": ✅ in-app done (works in demo mode, no accounts)
 - Verified: typecheck + build pass, production routes 200, /admin 404, vote/vault APIs OK. Demo limits unchanged.
 
 - দাদা-দাদি বড় করে সামনে (হোম হিরো + উঠান), ট্যাপে কথা বলে, মুদির দোকান ও গ্রামীণ জীবন যোগ।
+
+### Google login + profile + leaderboard identity (2026-12-17) ✅
+- Supabase Auth Google OAuth (@supabase/ssr browser+server clients, /auth/callback, sign out); header G লগইন / avatar+profile; demo mode-এ পরিষ্কার বাংলা message, ভুয়া login নয়
+- /profile: নাম/জেলা/bio/avatar edit+save, পয়েন্ট, অনুমোদিত কণ্ঠ, পাওয়া ভোট, খেলার সেরা, badge, আমার কণ্ঠ; guest-এর জন্য আমন্ত্রণ, দেয়াল নেই
+- Leaderboard-এ মানুষের ranking (points: কণ্ঠ/ভোট/খেলা); recordings/votes/game user_id attribution; guest সব পারবে, save হবে না
+- SQL ১৪-১৫: profiles avatar/district/bio/points/game_best, Google metadata trigger, public read + own update (role/points সুরক্ষিত), game_scores, recordings/votes user_id, ডেমো কণ্ঠ seed (connect-এর পরেও শোনা যাবে)
+- Admin /foisal: সব ডেমো মুছে ফেলুন + একটা একটা করে মোছা
+- README: Google Cloud + Supabase provider + redirect URL ধাপে ধাপে (free)
+- যাচাই বাকি: আসল Supabase+Google দিয়ে live login test (account/key লাগবে)
