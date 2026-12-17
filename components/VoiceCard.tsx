@@ -1,4 +1,5 @@
 "use client";
+import { Portrait } from "@/components/Characters";
 import Link from "next/link";
 import { useState } from "react";
 import type { Recording, Variant } from "@/lib/types";
@@ -32,7 +33,7 @@ export default function VoiceCard({ recording, variant }: { recording: Recording
   return (
     <article className="card">
       <div className="flex items-start gap-3 flex-wrap">
-        <span className="text-4xl" aria-hidden>{recording.voiceType === "dada" ? "👴" : "👵"}</span>
+        <Portrait type={recording.voiceType} className="w-16 h-16 shrink-0" />
         <div className="flex-1 min-w-[180px]">
           <h3 className="serifbn text-2xl">{variant?.wordBn ?? "কণ্ঠ"}</h3>
           <p className="opacity-80 text-sm">{recording.speakerName} · {recording.voiceType === "dada" ? "দাদার কণ্ঠ" : "দাদির কণ্ঠ"} · {district?.nameBn} · {recording.occupation}</p>

@@ -1,4 +1,5 @@
 "use client";
+import { Portrait } from "@/components/Characters";
 import { use, useState } from "react";
 import { recordings, variants, districtById, conceptById } from "@/lib/data";
 export default function SharePage({ params }: { params: Promise<{ id: string }> }) {
@@ -12,7 +13,7 @@ export default function SharePage({ params }: { params: Promise<{ id: string }> 
   return <div className="flex flex-col items-center gap-5">
     <div className="rounded-3xl p-8 text-center flex flex-col justify-between" style={{width:"min(360px,92vw)",aspectRatio:"9/16",background:"linear-gradient(180deg,#1d2547,#5b3a5e 55%,#274a2e)",boxShadow:"0 24px 60px rgba(0,0,0,.5)"}}>
       <p>🏮 হারানো শব্দ</p>
-      <div><p className="text-6xl">{r.voiceType==="dada"?"👴":"👵"}</p>
+      <div><Portrait type={r.voiceType} className="w-28 h-28 mx-auto" />
       <p className="serifbn text-5xl mt-4">“{v.wordBn}”</p>
       <p className="mt-3 opacity-90">{c?.textBn} · {d?.nameBn}</p>
       <p className="opacity-75 text-sm">{r.speakerName}{r.isDemo?" · ডেমো কণ্ঠ":""}</p></div>
