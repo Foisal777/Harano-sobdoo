@@ -7,14 +7,28 @@ import { bn } from "@/lib/format";
 import { DemoNotice } from "@/components/Chrome";
 import { SectionHead, Stat, EmptyState } from "@/components/ui";
 import { concepts, variants, recordings, districts, divisions, districtVoiceCount } from "@/lib/data";
+import { loadLiveBundle } from "@/lib/live-server";
 
-export default function Home(){
-  const lit=districts.filter(d=>districtVoiceCount(d.id)>0);
-  const dark=districts.filter(d=>districtVoiceCount(d.id)===0);
+export const revalidate = 60;
+
+export default async function Home(){
+  const live = await loadLiveBundle();
+
+  // static + live একসাথে
+  const allVariants = [...variants, ...live.variants];
+  const allRecordings = [...recordings, ...live.recordings];
+  const allConcepts = [...concepts, ...live.concepts];
+  const countOf = (id: string) => districtVoiceCount(id) + (live.counts[id] ?? 0);
+
+  const lit=districts.filter(d=>countOf(d.id)>0);
+  const dark=districts.filter(d=>countOf(d.id)===0);
   const endangered=variants.filter(v=>v.endangered);
-  const trending=[...recordings].filter(r=>r.status==="approved").sort((a,b)=>b.votes-a.votes).slice(0,4);
-  const recent=[...recordings].filter(r=>r.status==="approved").slice(-4).reverse();
-  const totalVotes=recordings.reduce((s,r)=>s+r.votes,0);
+  const approved=allRecordings.filter(r=>r.status==="approved");
+  const trending=[...approved].sort((a,b)=>b.votes-a.votes).slice(0,4);
+  const recent=[...approved].slice(-4).reverse();
+  const totalVotes=allRecordings.reduce((s,r)=>s+r.votes,0);
+  const findVariant=(id:string)=>allVariants.find(v=>v.id===id);
+
   return <div className="flex flex-col gap-10 reveal">
     <section className="relative">
       <VillageHero/>
@@ -40,13 +54,13 @@ export default function Home(){
     <DemoNotice/>
     <section>
       <SectionHead eyebrow="মানচিত্র" title="🗺️ কণ্ঠের মানচিত্র" href="/map" linkLabel="বড় মানচিত্র"/>
-      <BdMap/>
+      <BdMap counts={live.counts}/>
     </section>
     <section>
       <SectionHead eyebrow="বিভাগ ধরে ঢুকুন" title="🌾 আট বিভাগ, আট রকম মুখের ভাষা"/>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {divisions.map(div=>{const ds=districts.filter(d=>d.divisionId===div.id);
-          const voices=ds.reduce((s,d)=>s+districtVoiceCount(d.id),0);
+          const voices=ds.reduce((s,d)=>s+countOf(d.id),0);
           return <Link key={div.id} href="/map" className="card card-hover no-underline" style={{color:"var(--cream)",borderTop:`5px solid ${div.color}`}}>
             <h3 className="serifbn text-xl">{div.nameBn}</h3>
             <p className="opacity-75 text-sm">{div.nameEn}</p>
@@ -57,7 +71,7 @@ export default function Home(){
     <section>
       <SectionHead eyebrow="ধারণা" title="📖 শব্দের ধারণা"/>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {concepts.map(c=>{const vs=variants.filter(v=>v.conceptId===c.id);
+        {allConcepts.map(c=>{const vs=allVariants.filter(v=>v.conceptId===c.id);
           return <Link key={c.id} href={`/concept/${c.id}`} className="card card-hover no-underline" style={{color:"var(--cream)"}}>
             <p className="eyebrow">{c.category}</p>
             <h3 className="serifbn text-[26px] mt-1">{c.textBn}</h3>
@@ -71,13 +85,13 @@ export default function Home(){
       <SectionHead eyebrow="বিপন্ন" title="✨ বিপন্ন শব্দ — জোনাকির মতো জ্বলছে"/>
       <div className="carousel" aria-label="বিপন্ন শব্দের কণ্ঠ">
         {recordings.filter(r=>endangered.some(v=>v.id===r.variantId)).map(r=>
-          <VoiceCard key={r.id} recording={r} variant={variants.find(v=>v.id===r.variantId)}/>)}
+          <VoiceCard key={r.id} recording={r} variant={findVariant(r.variantId)}/>)}
       </div>
     </section>
     <section>
       <SectionHead eyebrow="জনপ্রিয়" title="🔥 সবচেয়ে প্রিয় কণ্ঠ" href="/leaderboard" linkLabel="লিডারবোর্ড"/>
       <div className="grid md:grid-cols-2 gap-4">
-        {trending.map(r=><VoiceCard key={r.id} recording={r} variant={variants.find(v=>v.id===r.variantId)}/>)}
+        {trending.map(r=><VoiceCard key={r.id} recording={r} variant={findVariant(r.variantId)}/>)}
       </div>
     </section>
     <section className="card">
@@ -92,9 +106,9 @@ export default function Home(){
       </div>
     </section>
     <section>
-      <SectionHead eyebrow="সাম্প্রতিক" title="🕯️ উঠানে নতুন কণ্ঠ (ডেমো)"/>
+      <SectionHead eyebrow="সাম্প্রতিক" title="🕯️ উঠানে নতুন কণ্ঠ"/>
       <div className="grid md:grid-cols-2 gap-4">
-        {recent.map(r=><VoiceCard key={r.id} recording={r} variant={variants.find(v=>v.id===r.variantId)}/>)}
+        {recent.map(r=><VoiceCard key={r.id} recording={r} variant={findVariant(r.variantId)}/>)}
       </div>
     </section>
     <section className="card" style={{background:"linear-gradient(140deg,rgba(63,157,99,.22),rgba(232,163,61,.14))"}}>
@@ -105,6 +119,6 @@ export default function Home(){
       </div>
       <Link className="btn mt-5" href="/record">প্রথম কণ্ঠ দিন</Link>
     </section>
-    {concepts.length===0&&<EmptyState title="এখনো কোনো শব্দ নেই" href="/record"/>}
+    {allConcepts.length===0&&<EmptyState title="এখনো কোনো শব্দ নেই" href="/record"/>}
   </div>;
 }

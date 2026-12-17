@@ -1,12 +1,23 @@
 import { NextResponse } from "next/server";
-// Cloudflare R2 presigned upload: wired via env, graceful demo fallback.
-// Production: sign PUT URL server-side with R2 keys (see README §Cloudflare).
-export async function POST(req: Request) {
-  const { filename, contentType } = await req.json().catch(() => ({}));
-  const configured = Boolean(process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_BUCKET);
-  if (!configured)
-    return NextResponse.json({ ok: false, demo: true, message: "R2 সংযুক্ত নয় — ডেমো মোডে অডিও সরাসরি /api/recordings-এ যাবে।" });
-  if (!filename || !String(contentType || "").startsWith("audio/"))
-    return NextResponse.json({ ok: false, message: "শুধু অডিও ফাইল চলবে" }, { status: 400 });
-  return NextResponse.json({ ok: false, message: "R2 presign সার্ভার কনফিগারেশন বাকি — README দেখুন।" }, { status: 501 });
+import { storageMode, r2Configured, supabaseStorageConfigured } from "@/lib/storage";
+
+/**
+ * POST /api/upload-url — স্টোরেজ স্ট্যাটাস।
+ *
+ * অডিও আপলোড এখন সরাসরি `POST /api/recordings`-এর মাধ্যমে সার্ভারে হয়
+ * (R2 → Supabase Storage ফলব্যাকসহ, `lib/storage.ts`) — ক্লায়েন্ট-সাইড
+ * presigned PUT-এর দরকার নেই। এই endpoint শুধু কনফিগারেশন যাচাইয়ের জন্য।
+ */
+export async function POST() {
+  const mode = storageMode();
+  return NextResponse.json({
+    ok: true,
+    storage: mode,
+    r2: r2Configured(),
+    supabaseStorage: supabaseStorageConfigured(),
+    message:
+      mode === "demo"
+        ? "স্টোরেজ কনফিগ নেই — অডিও ডেমো মোডে (ইন-মেমরি) যাবে। .env.local-এ R2 বা Supabase সেট করুন।"
+        : `স্টোরেজ প্রস্তুত (${mode}) — অডিও সরাসরি /api/recordings দিয়ে জমা হবে।`,
+  });
 }

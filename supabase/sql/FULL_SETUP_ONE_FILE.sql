@@ -544,6 +544,10 @@ create policy recordings_anon_insert_pending on public.recordings
 drop policy if exists recordings_admin_all on public.recordings;
 create policy recordings_admin_all on public.recordings
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
+-- নিজের রেকর্ডিং (pending সহ) নিজে পড়া যাবে — প্রোফাইল "আমার কণ্ঠ" তালিকা
+drop policy if exists recordings_own_read on public.recordings;
+create policy recordings_own_read on public.recordings
+  for select to authenticated using (user_id = auth.uid());
 
 -- --- Votes ("এটাই বলি"): count দেখা যাবে, vote দেওয়া যাবে,
 --     কিন্তু এক session এক recording-এ একবারই (unique constraint) -----

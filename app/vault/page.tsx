@@ -18,7 +18,7 @@ function PinPad({value,onChange,label}:{value:string;onChange:(v:string)=>void;l
 }
 export default function VaultPage(){
   const [title,setTitle]=useState(""),[note,setNote]=useState(""),[pin,setPin]=useState(""),[unlockAt,setUnlockAt]=useState("");
-  const [code,setCode]=useState(""),[openPin,setOpenPin]=useState(""),[msg,setMsg]=useState(""),[opened,setOpened]=useState<any>(null);
+  const [code,setCode]=useState(""),[openPin,setOpenPin]=useState(""),[msg,setMsg]=useState(""),[opened,setOpened]=useState<{locked?:boolean;title?:string;note?:string;unlockAt?:string}|null>(null);
   const [busy,setBusy]=useState(false);
   async function create(){
     if(pin.length<4){toast("কমপক্ষে ৪ সংখ্যার PIN দিন");return;}
@@ -60,7 +60,7 @@ export default function VaultPage(){
         {busy?"খুলছে…":"🔓 খুলুন"}</button>
       {opened&&<div className="mt-5 card" aria-live="polite">{opened.locked
         ?<p className="text-center py-4"><span className="text-5xl block" aria-hidden>⏳</span>
-          “{opened.title}” এখনো বন্ধ — খুলবে {new Date(opened.unlockAt).toLocaleDateString("bn-BD")} তারিখে।</p>
+          “{opened.title}” এখনো বন্ধ — খুলবে {opened.unlockAt?new Date(opened.unlockAt).toLocaleDateString("bn-BD"):""} তারিখে।</p>
         :<><h3 className="serifbn text-xl">{opened.title}</h3><p className="mt-2 whitespace-pre-wrap">{opened.note}</p></>}</div>}
     </section>
     {msg&&<p className="card break-all" role="status">{msg}</p>}

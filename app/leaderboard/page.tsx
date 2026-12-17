@@ -3,11 +3,19 @@ import { bn } from "@/lib/format";
 import { SectionHead } from "@/components/ui";
 import { divisions, districts, districtVoiceCount, variants, recordings } from "@/lib/data";
 import UserLeaderboard from "@/components/UserLeaderboard";
-export default function Leaderboard(){
-  const byDistrict=[...districts].map(d=>({d,n:districtVoiceCount(d.id)})).sort((a,b)=>b.n-a.n);
+import { loadLiveBundle } from "@/lib/live-server";
+
+export const revalidate = 60;
+
+export default async function Leaderboard(){
+  const live=await loadLiveBundle();
+  const countOf=(id:string)=>districtVoiceCount(id)+(live.counts[id]??0);
+  const allVariants=[...variants,...live.variants];
+  const allRecordings=[...recordings,...live.recordings];
+  const byDistrict=[...districts].map(d=>({d,n:countOf(d.id)})).sort((a,b)=>b.n-a.n);
   const byDivision=divisions.map(div=>({div,n:districts.filter(d=>d.divisionId===div.id)
-    .reduce((s,d)=>s+districtVoiceCount(d.id),0)})).sort((a,b)=>b.n-a.n);
-  const topVoices=[...recordings].sort((a,b)=>b.votes-a.votes).slice(0,5);
+    .reduce((s,d)=>s+countOf(d.id),0)})).sort((a,b)=>b.n-a.n);
+  const topVoices=[...allRecordings].sort((a,b)=>b.votes-a.votes).slice(0,5);
   const podium=[byDistrict[1],byDistrict[0],byDistrict[2]].filter(Boolean);
   const medals=["🥈","🥇","🥉"];
   const maxDiv=Math.max(1,...byDivision.map(x=>x.n));
@@ -41,7 +49,7 @@ export default function Leaderboard(){
       <p className="text-sm opacity-70 mt-3">🌑 = এখনো প্রথম কণ্ঠের অপেক্ষায়। <Link href="/record">আলো জ্বালান →</Link></p>
     </section>
     <section className="card"><SectionHead title="সবচেয়ে প্রিয় কণ্ঠ (“এটাই বলি”)"/>
-      {topVoices.map((r,i)=>{const v=variants.find(x=>x.id===r.variantId);
+      {topVoices.map((r,i)=>{const v=allVariants.find(x=>x.id===r.variantId);
         return <p key={r.id} className="py-2 flex flex-wrap gap-2 items-center" style={{borderTop:i?"1px solid rgba(246,236,217,.12)":"none"}}>
           <span>{["🥇","🥈","🥉","৪.","৫."][i]}</span>
           <Link href={`/share/${r.id}`} className="serifbn text-lg">“{v?.wordBn}”</Link>

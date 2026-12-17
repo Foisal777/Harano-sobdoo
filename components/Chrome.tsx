@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { defaultSettings } from "@/lib/data";
+import { supabasePublicConfigured } from "@/lib/env";
 import type { SiteSettings } from "@/lib/types";
 import { Toasts } from "@/components/ui";
 import { Avatar, useAuth } from "@/components/AuthProvider";
@@ -86,6 +87,6 @@ export function Footer(){
   </footer>;
 }
 export function DemoNotice(){
-  if(process.env.NEXT_PUBLIC_SUPABASE_URL) return null;
+  if(supabasePublicConfigured) return null;
   return <div className="card" role="note" style={{borderColor:"rgba(232,163,61,.7)"}}>🌾 <strong>ডেমো মোড:</strong> ডেটাবেস এখনো সংযুক্ত হয়নি — নমুনা শব্দ ও ডেমো কণ্ঠ দেখানো হচ্ছে। Supabase সংযোগ দিলে আসল তথ্য আসবে (README দেখুন)।</div>;
 }

@@ -2,10 +2,28 @@
 import { useEffect, useState } from "react";
 import { defaultSettings, districts, divisions, concepts, variants, recordings } from "@/lib/data";
 import type { SiteSettings } from "@/lib/types";
+
 export const dynamic = "force-dynamic";
+
+type PendingItem = {
+  id: string; status: string; createdAt?: string; audioBytes?: number; audioUrl?: string;
+  source?: "db" | "demo";
+  fields: {
+    speakerName?: string; voiceType?: string; ageGroup?: string; gender?: string;
+    occupation?: string; generation?: string; districtId?: string; conceptText?: string;
+    wordBn?: string; wordText?: string; conceptId?: string; variantId?: string;
+    durationSeconds?: string; userId?: string;
+  };
+};
+type DemoStats = {
+  db?: { recordings: number; variants: number; concepts: number } | null;
+  seeded?: { id: string; word?: string; speaker?: string; voiceType?: string }[];
+  concepts?: number; variants?: number;
+  storePending?: number; storeTotal?: number; votes?: number;
+};
 export default function AdminPage() {
   const [authed,setAuthed]=useState(false),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[msg,setMsg]=useState("");
-  const [pending,setPending]=useState<any[]>([]),[audit,setAudit]=useState<string[]>([]),[demo,setDemo]=useState<any>(null),[hiddenDemo,setHiddenDemo]=useState<string[]>([]);
+  const [pending,setPending]=useState<PendingItem[]>([]),[audit,setAudit]=useState<string[]>([]),[demo,setDemo]=useState<DemoStats|null>(null),[hiddenDemo,setHiddenDemo]=useState<string[]>([]);
   const [settings,setSettings]=useState<SiteSettings>(defaultSettings);
   const [newPlace,setNewPlace]=useState("");
   useEffect(()=>{ document.title="অ্যাডমিন — হারানো শব্দ";
@@ -59,7 +77,7 @@ export default function AdminPage() {
     <section className="card"><h2 className="serifbn text-2xl mb-3">🎧 যাচাইয়ের সারি (moderation)</h2>
       {pending.length===0&&<p className="opacity-80">কোনো নতুন কণ্ঠ জমা পড়েনি।</p>}
       {pending.map(p=><div key={p.id} className="py-3" style={{borderTop:"1px solid rgba(246,236,217,.15)"}}>
-        <p><strong>{p.fields.wordBn||p.fields.conceptText||"কণ্ঠ"}</strong> · {p.fields.speakerName} · {p.fields.voiceType==="dada"?"দাদার কণ্ঠ":"দাদির কণ্ঠ"} · {p.fields.districtId} · অবস্থা: {p.status} · {(p.audioBytes/1024).toFixed(0)}KB</p>
+        <p><strong>{p.fields.wordBn||p.fields.conceptText||"কণ্ঠ"}</strong> · {p.fields.speakerName} · {p.fields.voiceType==="dada"?"দাদার কণ্ঠ":"দাদির কণ্ঠ"} · {p.fields.districtId} · অবস্থা: {p.status} · {p.audioUrl?"🔊 অডিও সহ":"…"} · {((p.audioBytes??0)/1024).toFixed(0)}KB</p>
         <div className="flex gap-2 mt-2 flex-wrap">
           <button className="btn btn-green" onClick={()=>moderate(p.id,"approved")}>অনুমোদন</button>
           <button className="btn btn-ghost" onClick={()=>moderate(p.id,"rejected")}>প্রত্যাখ্যান</button>
@@ -91,10 +109,10 @@ export default function AdminPage() {
       <button className="btn btn-danger mt-3" onClick={async()=>{
         if(!confirm("সব ডেমো শব্দ ও কণ্ঠ মুছে ফেলবেন? আসল user-এর কণ্ঠ মুছবে না।"))return;
         const r=await fetch("/api/admin/moderate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"delete-all-demo"})});
-        const j=await r.json(); setMsg(j.message||"মুছে ফেলা হয়েছে।"); setHiddenDemo((demo?.seeded||[]).map((x:any)=>x.id)); load();
+        const j=await r.json(); setMsg(j.message||"মুছে ফেলা হয়েছে।"); setHiddenDemo((demo?.seeded||[]).map((x:{id:string})=>x.id)); load();
       }}>🗑️ সব ডেমো মুছে ফেলুন</button>
       <div className="mt-4">
-        {(demo?.seeded||[]).filter((x:any)=>!hiddenDemo.includes(x.id)).map((x:any)=>
+        {(demo?.seeded||[]).filter((x:{id:string})=>!hiddenDemo.includes(x.id)).map((x:{id:string;voiceType?:string;word?:string;speaker?:string;age?:string;createdAt?:string})=>
           <p key={x.id} className="py-2 flex gap-2 flex-wrap items-center" style={{borderTop:"1px solid rgba(246,236,217,.12)"}}>
             <span>{x.voiceType==="dada"?"👴":"👵"}</span><strong>“{x.word}”</strong>
             <span className="opacity-80">{x.speaker}</span><span className="badge">ডেমো</span>
