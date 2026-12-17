@@ -2,16 +2,19 @@
 
 /**
  * BdMap — হারানো শব্দের বাংলাদেশ মানচিত্র।
- * Hand-simplified lon/lat outline of Bangladesh projected to SVG
- * (equirectangular, cos-latitude corrected). No tiles, no CDN, no deps.
- * District "choropleth" = circles sized/shaded by voice count, tinted by
- * division colour; silent districts stay dark, waiting for a first voice.
+ * Real 64-district boundary polygons (geoBoundaries gbOpen ADM2, source
+ * BBS / OCHA ROAP, CC BY 3.0 IGO — see lib/district-boundaries.ts and
+ * CREDITS.md) projected to SVG (equirectangular, cos-latitude corrected).
+ * No tiles, no CDN, no deps. Choropleth: each district is filled with its
+ * division colour, shaded deeper by voice count; silent districts stay
+ * dark (only faintly tinted), waiting for a first voice.
  */
 
 import { useId, useMemo, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from "react";
 import type { District } from "../lib/types";
 import { divisions, districts, variants, districtVoiceCount } from "../lib/data";
+import { districtBoundaries, districtLabelAnchors } from "../lib/district-boundaries";
 
 /* ------------------------------------------------------------------ */
 /* Projection                                                          */
@@ -28,24 +31,31 @@ const px = (lng: number) => 20 + (lng - LNG0) * SX;
 const py = (lat: number) => 15 + (LAT_TOP - lat) * SY;
 const pt = (lng: number, lat: number) => `${px(lng).toFixed(1)},${py(lat).toFixed(1)}`;
 
-/** Simplified Bangladesh boundary [lng, lat], clockwise from Tetulia. */
-const OUTLINE: [number, number][] = [
-  [88.45, 26.63], [88.7, 26.48], [89.02, 26.32], [89.32, 26.18], [89.62, 26.12],
-  [89.88, 25.98], [90.08, 26.02], [90.3, 25.86], [90.62, 25.55], [90.92, 25.28],
-  [91.18, 25.18], [91.55, 25.22], [91.92, 25.18], [92.22, 25.05], [92.38, 24.82],
-  [92.3, 24.45], [92.32, 24.08], [92.02, 23.98], [91.68, 23.9], [91.5, 23.62],
-  [91.45, 23.3], [91.62, 23.02], [91.92, 23.05], [92.05, 23.42], [92.32, 23.25],
-  [92.5, 22.95], [92.62, 22.55], [92.58, 22.15], [92.4, 21.75], [92.32, 21.25],
-  [92.3, 20.75], [92.12, 20.9], [91.98, 21.42], [91.9, 21.85], [91.78, 22.28],
-  [91.55, 22.52], [91.28, 22.58], [91.05, 22.42], [90.92, 22.18], [90.68, 22.02],
-  [90.42, 22.08], [90.12, 21.92], [89.85, 21.85], [89.55, 21.78], [89.18, 21.72],
-  [88.92, 21.82], [88.78, 22.12], [88.68, 22.55], [88.72, 22.95], [88.62, 23.35],
-  [88.58, 23.72], [88.42, 24.02], [88.12, 24.32], [88.02, 24.72], [88.12, 25.08],
-  [88.28, 25.38], [88.3, 25.75], [88.35, 26.12], [88.38, 26.42],
-];
+/** District boundary polygons as SVG paths, projected once at module load. */
+const boundaryPaths = new Map<string, string>(
+  Object.entries(districtBoundaries).map(([id, rings]) => [
+    id,
+    rings
+      .split(";")
+      .map(
+        (ring) =>
+          "M" +
+          ring
+            .split(" ")
+            .map((point) => {
+              const [lng, lat] = point.split(",").map(Number);
+              return pt(lng, lat);
+            })
+            .join(" L") +
+          " Z",
+      )
+      .join(" "),
+  ]),
+);
 
-const outlinePath =
-  OUTLINE.map(([lng, lat], i) => `${i === 0 ? "M" : "L"}${pt(lng, lat)}`).join(" ") + " Z";
+/** Interior label anchor (lng/lat) for a district, centroid as fallback. */
+const anchorOf = (d: District): [number, number] =>
+  districtLabelAnchors[d.id] ?? [d.lng, d.lat];
 
 /* ------------------------------------------------------------------ */
 /* Rivers                                                              */
@@ -157,8 +167,8 @@ export default function BdMap({
         const n = Math.max(1, members.length);
         return {
           div,
-          x: members.reduce((s, d) => s + px(d.lng), 0) / n,
-          y: members.reduce((s, d) => s + py(d.lat), 0) / n,
+          x: members.reduce((s, d) => s + px(anchorOf(d)[0]), 0) / n,
+          y: members.reduce((s, d) => s + py(anchorOf(d)[1]), 0) / n,
         };
       }),
     [],
@@ -357,7 +367,7 @@ export default function BdMap({
         onPointerCancel={onPointerUp}
       >
         <defs>
-          <radialGradient id={`land-${uid}`} cx="50%" cy="38%" r="75%">
+          <radialGradient id={`land-${uid}`} gradientUnits="userSpaceOnUse" cx={W / 2} cy={H * 0.38} r={H * 0.75}>
             <stop offset="0%" stopColor="#2a3168" />
             <stop offset="60%" stopColor="#20265a" />
             <stop offset="100%" stopColor="#171c47" />
@@ -373,12 +383,6 @@ export default function BdMap({
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
-          <filter id={`soft-${uid}`} x="-60%" y="-60%" width="220%" height="220%">
-            <feGaussianBlur stdDeviation="26" />
-          </filter>
-          <clipPath id={`clip-${uid}`}>
-            <path d={outlinePath} />
-          </clipPath>
         </defs>
 
         {/* sea wash + graticule (fixed backdrop) */}
@@ -400,24 +404,111 @@ export default function BdMap({
           ))}
 
           {/* neighbour + sea labels */}
-          <text x={px(88.25)} y={py(23.9)} fontSize={15} letterSpacing={4} fill="#6d79b8" opacity={0.55} transform={`rotate(-90 ${px(88.25)} ${py(23.9)})`} textAnchor="middle">ভারত</text>
-          <text x={px(92.55)} y={py(21.55)} fontSize={12} letterSpacing={3} fill="#6d79b8" opacity={0.55} transform={`rotate(72 ${px(92.55)} ${py(21.55)})`} textAnchor="middle">মিয়ানমার</text>
-          <text x={px(90.05)} y={py(20.82)} fontSize={17} letterSpacing={6} fill="#7fb6d9" opacity={0.8} textAnchor="middle" fontStyle="italic">বঙ্গোপসাগর</text>
+          <text x={15} y={py(23.9)} fontSize={15} letterSpacing={4} fill="#6d79b8" opacity={0.55} transform={`rotate(-90 15 ${py(23.9)})`} textAnchor="middle">ভারত</text>
+          <text x={px(92.62)} y={py(21.3)} fontSize={12} letterSpacing={3} fill="#6d79b8" opacity={0.55} transform={`rotate(72 ${px(92.62)} ${py(21.3)})`} textAnchor="middle">মিয়ানমার</text>
+          <text x={px(89.95)} y={py(20.78)} fontSize={17} letterSpacing={6} fill="#7fb6d9" opacity={0.8} textAnchor="middle" fontStyle="italic">বঙ্গোপসাগর</text>
 
-          {/* land */}
-          <path d={outlinePath} fill={`url(#land-${uid})`} stroke="#f5b942" strokeOpacity={0.75} strokeWidth={1.6 / view.k} strokeLinejoin="round" />
-          <path d={outlinePath} fill="none" stroke="#ffd98a" strokeOpacity={0.22} strokeWidth={5 / view.k} strokeLinejoin="round" />
-
-          {/* division colour wash, clipped to the country */}
-          <g clipPath={`url(#clip-${uid})`} filter={`url(#soft-${uid})`}>
-            {divisionAnchors.map(({ div, x, y }) => (
-              <circle key={div.id} cx={x} cy={y} r={88} fill={div.color} opacity={0.34} />
+          {/* land base: district polygons with a gold outer halo */}
+          <g pointerEvents="none" aria-hidden="true">
+            {districts.map((d) => (
+              <path
+                key={`base-${d.id}`}
+                d={boundaryPaths.get(d.id)}
+                fill={`url(#land-${uid})`}
+                fillRule="evenodd"
+                stroke="#f5b942"
+                strokeOpacity={0.2}
+                strokeWidth={3.4 / view.k}
+                strokeLinejoin="round"
+              />
             ))}
           </g>
 
+          {/* district choropleth: real boundary polygons */}
+          {districts.map((d) => {
+            const path = boundaryPaths.get(d.id);
+            if (!path) return null;
+            const count = counts.get(d.id) ?? 0;
+            const div = divisionById.get(d.divisionId);
+            const color = div?.color ?? "#f5b942";
+            const silent = count === 0;
+            const isHover = d.id === hoverId;
+            const highlighted = highlightIds?.has(d.id) ?? false;
+            const dimmed = highlightIds !== null && !highlighted;
+            const fillOpacity = !layers.voices
+              ? 0.5
+              : silent
+                ? isHover ? 0.32 : 0.16
+                : Math.min(1, 0.42 + 0.53 * Math.min(1, count / Math.max(8, maxCount)) + (isHover ? 0.14 : 0));
+            return (
+              <g
+                key={d.id}
+                opacity={dimmed ? 0.28 : 1}
+                style={{ cursor: "pointer", outline: "none" }}
+                role="button"
+                tabIndex={0}
+                aria-label={`${d.nameBn} (${d.nameEn}) — ${bnNum(count)}টি কণ্ঠ`}
+                onClick={() => pick(d)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(d); }
+                }}
+                onMouseEnter={() => setHoverId(d.id)}
+                onMouseLeave={() => setHoverId(null)}
+                onFocus={() => setHoverId(d.id)}
+                onBlur={() => setHoverId(null)}
+              >
+                <title>{`${d.nameBn} · ${d.nameEn} — ${silent ? "এখনো কোনো কণ্ঠ নেই" : `${bnNum(count)}টি কণ্ঠ`}`}</title>
+                <path
+                  d={path}
+                  fillRule="evenodd"
+                  fill={color}
+                  fillOpacity={fillOpacity}
+                  stroke="rgba(201,208,242,.38)"
+                  strokeWidth={0.85 / Math.sqrt(view.k)}
+                  strokeLinejoin="round"
+                />
+              </g>
+            );
+          })}
+
+          {/* highlighted-word districts: pulsing amber outline */}
+          {highlightIds && (
+            <g pointerEvents="none" fill="none" stroke="#ffb02e" strokeLinejoin="round">
+              {districts
+                .filter((d) => highlightIds.has(d.id))
+                .map((d) => (
+                  <path key={`hl-${d.id}`} d={boundaryPaths.get(d.id)} fillRule="evenodd" strokeWidth={2.2 / Math.sqrt(view.k)}>
+                    <animate attributeName="stroke-opacity" values="0.95;0.3;0.95" dur="1.8s" repeatCount="indefinite" />
+                  </path>
+                ))}
+            </g>
+          )}
+
+          {/* hover / selected district outline, above neighbours */}
+          {[hoverId, activeId].map((id, i) => {
+            if (!id || (i === 0 && id === activeId)) return null;
+            const path = boundaryPaths.get(id);
+            if (!path) return null;
+            const selected = i === 1;
+            return (
+              <path
+                key={`ov-${i}-${id}`}
+                d={path}
+                fillRule="evenodd"
+                fill={selected ? "#ffb02e" : "#ffffff"}
+                fillOpacity={selected ? 0.16 : 0.08}
+                stroke={selected ? "#ffb02e" : "#ffd98a"}
+                strokeWidth={(selected ? 2.4 : 1.6) / Math.sqrt(view.k)}
+                strokeLinejoin="round"
+                pointerEvents="none"
+                filter={selected ? `url(#glow-${uid})` : undefined}
+              />
+            );
+          })}
+
           {/* rivers */}
           {layers.rivers && (
-            <g fill="none" strokeLinecap="round">
+            <g fill="none" strokeLinecap="round" pointerEvents="none">
               {RIVERS.map((r) => (
                 <g key={r.nameEn}>
                   <path d={riverPath(r)} stroke="#57b6e8" strokeOpacity={0.28} strokeWidth={(r.width + 3.4) / Math.sqrt(view.k)} />
@@ -436,6 +527,7 @@ export default function BdMap({
               opacity={0.9}
               textAnchor="middle"
               transform={`rotate(${r.labelAngle} ${px(r.labelAt[0])} ${py(r.labelAt[1])})`}
+              pointerEvents="none"
               style={{ paintOrder: "stroke", stroke: "#11163c", strokeWidth: 3 / Math.sqrt(view.k) }}
             >
               {r.nameBn}
@@ -461,63 +553,31 @@ export default function BdMap({
             </text>
           ))}
 
-          {/* district voice circles */}
-          {layers.voices && districts.map((d) => {
+          {/* voice dots + district names at label anchors */}
+          {districts.map((d) => {
             const count = counts.get(d.id) ?? 0;
-            const div = divisionById.get(d.divisionId);
-            const color = div?.color ?? "#f5b942";
-            const silent = count === 0;
-            const r = silent ? 5.2 : 5 + Math.sqrt(count / maxCount) * 11;
-            const isActive = d.id === activeId;
-            const isHover = d.id === hoverId;
-            const highlighted = highlightIds?.has(d.id) ?? false;
-            const dimmed = highlightIds !== null && !highlighted;
+            const [alng, alat] = anchorOf(d);
+            const dimmed = highlightIds !== null && !highlightIds.has(d.id);
             return (
-              <g
-                key={d.id}
-                opacity={dimmed ? 0.28 : 1}
-                style={{ cursor: "pointer", outline: "none" }}
-                role="button"
-                tabIndex={0}
-                aria-label={`${d.nameBn} (${d.nameEn}) — ${bnNum(count)}টি কণ্ঠ`}
-                onClick={() => pick(d)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(d); }
-                }}
-                onMouseEnter={() => setHoverId(d.id)}
-                onMouseLeave={() => setHoverId(null)}
-              >
-                <title>{`${d.nameBn} · ${d.nameEn} — ${silent ? "এখনো কোনো কণ্ঠ নেই" : `${bnNum(count)}টি কণ্ঠ`}`}</title>
-                {/* generous invisible tap target */}
-                <circle cx={px(d.lng)} cy={py(d.lat)} r={Math.max(13 / view.k, r + 3)} fill="transparent" />
-                {highlighted && (
-                  <circle cx={px(d.lng)} cy={py(d.lat)} r={r + 5} fill="none" stroke="#ffb02e" strokeWidth={2 / view.k}>
-                    <animate attributeName="r" values={`${r + 3};${r + 9};${r + 3}`} dur="1.8s" repeatCount="indefinite" />
-                    <animate attributeName="stroke-opacity" values="0.95;0.25;0.95" dur="1.8s" repeatCount="indefinite" />
-                  </circle>
+              <g key={`lbl-${d.id}`} pointerEvents="none" opacity={dimmed ? 0.28 : 1}>
+                {layers.voices && count > 0 && (
+                  <circle
+                    cx={px(alng)}
+                    cy={py(alat)}
+                    r={1.7 + Math.sqrt(count / maxCount) * 1.9}
+                    fill="#fff7e0"
+                    opacity={0.95}
+                    filter={count >= maxCount * 0.6 ? `url(#glow-${uid})` : undefined}
+                  />
                 )}
-                <circle
-                  cx={px(d.lng)}
-                  cy={py(d.lat)}
-                  r={isHover && !isActive ? r + 1.6 : r}
-                  fill={silent ? "#141a3d" : color}
-                  fillOpacity={silent ? 0.92 : 0.38 + 0.58 * Math.min(1, count / Math.max(8, maxCount))}
-                  stroke={isActive ? "#ffb02e" : silent ? "rgba(170,179,214,.65)" : color}
-                  strokeWidth={(isActive ? 2.6 : 1.3) / Math.sqrt(view.k)}
-                  strokeDasharray={silent && !isActive ? "2.5 2.5" : undefined}
-                  filter={!silent && count >= maxCount * 0.6 ? `url(#glow-${uid})` : undefined}
-                />
-                {!silent && (
-                  <circle cx={px(d.lng)} cy={py(d.lat)} r={1.9} fill="#fff7e0" opacity={0.95} pointerEvents="none" />
-                )}
-                {showDistrictNames && (
+                {showDistrictNames && d.slug !== "dhaka" && (
                   <text
-                    x={px(d.lng)}
-                    y={py(d.lat) - r - 3.5 / view.k}
+                    x={px(alng)}
+                    y={py(alat) - (layers.voices && count > 0 ? 6 / Math.sqrt(view.k) : 0)}
                     fontSize={10.5 / view.k + 3.2}
                     fill="#eef0ff"
                     textAnchor="middle"
-                    pointerEvents="none"
+                    dominantBaseline="middle"
                     style={{ paintOrder: "stroke", stroke: "rgba(10,14,44,.9)", strokeWidth: 3 / view.k }}
                   >
                     {d.nameBn}
@@ -536,8 +596,9 @@ export default function BdMap({
                 {Array.from({ length: Math.min(n, 5) }, (_, i) => {
                   const ang = seeded(d.id, i * 7 + 1) * Math.PI * 2;
                   const dist = 9 + seeded(d.id, i * 13 + 2) * 9;
-                  const fx = px(d.lng) + Math.cos(ang) * dist;
-                  const fy = py(d.lat) + Math.sin(ang) * dist;
+                  const [alng, alat] = anchorOf(d);
+                  const fx = px(alng) + Math.cos(ang) * dist;
+                  const fy = py(alat) + Math.sin(ang) * dist;
                   const dur = 2.2 + seeded(d.id, i * 17 + 3) * 2.4;
                   return (
                     <circle key={i} cx={fx} cy={fy} r={2.1} fill="#ffe066">
@@ -560,7 +621,7 @@ export default function BdMap({
                 strokeWidth={0.9 / Math.sqrt(view.k)}
                 strokeLinejoin="round"
               />
-              {layers.names && (
+              {layers.names && view.k >= 1.7 && (
                 <text
                   x={px(dhaka.lng) + 11 / Math.sqrt(view.k)}
                   y={py(dhaka.lat) + 4}
@@ -673,14 +734,14 @@ export default function BdMap({
           >
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
               <svg width="34" height="16" aria-hidden="true">
-                <circle cx="7" cy="8" r="4" fill="#f5b942" fillOpacity="0.55" stroke="#f5b942" />
-                <circle cx="24" cy="8" r="7" fill="#f5b942" fillOpacity="0.95" stroke="#f5b942" />
+                <rect x="1" y="2" width="13" height="12" rx="3" fill="#f5b942" fillOpacity="0.42" stroke="rgba(201,208,242,.5)" />
+                <rect x="19" y="2" width="13" height="12" rx="3" fill="#f5b942" fillOpacity="0.95" stroke="rgba(201,208,242,.5)" />
               </svg>
-              বৃত্ত বড় = বেশি কণ্ঠ
+              গাঢ় রং = বেশি কণ্ঠ
             </span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
               <svg width="16" height="16" aria-hidden="true">
-                <circle cx="8" cy="8" r="5" fill="#141a3d" stroke="rgba(170,179,214,.8)" strokeDasharray="2.5 2.5" />
+                <rect x="1.5" y="2" width="13" height="12" rx="3" fill="#232a52" stroke="rgba(201,208,242,.55)" />
               </svg>
               নীরব জেলা — প্রথম কণ্ঠ বাকি
             </span>
@@ -701,7 +762,7 @@ export default function BdMap({
           </div>
         )}
         <p style={{ fontSize: 10.5, color: "#79839f", margin: 0, lineHeight: 1.5 }}>
-          সীমানা: geoBoundaries (CC BY 3.0 IGO) / BBS-OCHA; জেলা কেন্দ্রবিন্দু সরলীকৃত
+          জেলার সীমানা: geoBoundaries gbOpen ADM2 (উৎস: BBS / OCHA ROAP), CC BY 3.0 IGO — সরলীকৃত
         </p>
       </div>
     </div>

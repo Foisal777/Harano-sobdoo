@@ -9,13 +9,14 @@ Credits and licenses for external data, fonts, and services used (or reserved fo
 ## Map boundaries / মানচিত্রের সীমানা
 
 ### geoBoundaries
-- বাংলাদেশের প্রশাসনিক সীমানা (division/district boundary) data-র উৎস হিসেবে রাখা।
-- License: **CC BY 3.0 IGO** — ব্যবহার ও বদলানো যাবে, তবে **কৃতিত্ব দেওয়া বাধ্যতামূলক**।
-- Attribution: "Boundary data: geoBoundaries (www.geoboundaries.org), CC BY 3.0 IGO."
-- বর্তমান অবস্থা: site-এর map এখন labeled glowing-point map; boundary-outline map যোগ করলে এই attribution footer/about পেজে রাখতেই হবে।
+- বাংলাদেশের ৬৪ জেলার আসল সীমানা polygon (ADM2 / district) — site-এর map (`components/BdMap.tsx`) এই data দিয়েই আঁকা। সরলীকৃত data রাখা আছে `lib/district-boundaries.ts`-এ।
+- উৎস: geoBoundaries gbOpen, Bangladesh ADM2 — https://www.geoboundaries.org/api/current/gbOpen/BGD/ADM2/ (মূল data: Bangladesh Bureau of Statistics (BBS) / OCHA ROAP, HDX দিয়ে)।
+- License: **CC BY 3.0 IGO** (Creative Commons Attribution 3.0 Intergovernmental Organisations) — ব্যবহার ও বদলানো যাবে, তবে **কৃতিত্ব দেওয়া বাধ্যতামূলক**।
+- Attribution (map-এর নিচে দেখানো হয়): "জেলার সীমানা: geoBoundaries gbOpen ADM2 (উৎস: BBS / OCHA ROAP), CC BY 3.0 IGO — সরলীকৃত"। এই লাইন সরানো যাবে না।
+- বদল (changes made): shared border একবার করে Douglas-Peucker (0.004°) সরলীকরণ যাতে পাশাপাশি জেলা ঠিকমতো মেলে, coordinate 4 decimal-এ round, আর 0.0003 deg² (~3.4 km²)-এর ছোট দ্বীপ/চর ring বাদ।
 
 ### BBS / OCHA (HDX) boundaries
-- Bangladesh Bureau of Statistics (BBS) ও OCHA-র প্রকাশিত প্রশাসনিক সীমানা (Humanitarian Data Exchange / HDX দিয়ে পাওয়া) বিকল্প/যাচাইয়ের উৎস।
+- Bangladesh Bureau of Statistics (BBS) ও OCHA ROAP-র প্রকাশিত প্রশাসনিক সীমানাই উপরের geoBoundaries ADM2 data-র মূল উৎস (Humanitarian Data Exchange / HDX dataset: administrative-boundaries-of-bangladesh-as-of-2015)।
 - License: সাধারণত **CC BY** (HDX-এর প্রতিটা dataset-এর নিজের license পেজ দেখে নিতে হবে — dataset ভেদে শর্ত বদলাতে পারে)।
 - Attribution: "Administrative boundaries: Bangladesh Bureau of Statistics (BBS) / OCHA, via HDX."
 - ⚠️ ব্যবহারের আগে নির্দিষ্ট dataset-এর license শর্ত আবার যাচাই করুন; সরকারি সীমানা data-তে নাম/সীমানা নিয়ে সংবেদনশীলতা থাকতে পারে।

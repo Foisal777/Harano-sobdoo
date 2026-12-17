@@ -34,9 +34,8 @@ There are two kinds of "done": ✅ in-app done (works in demo mode, no accounts)
 - 🔑 বাকি: Supabase Authentication-এ নিজের admin user বানিয়ে একটা UPDATE দিয়ে `role='admin'` করা (README-তে ধাপে ধাপে আছে), তারপর `/foisal`-এ login test
 
 ### Phase 5 — Map ও আবহাওয়া (Map & weather) ✅
-- জেলার glowing-point map (boundary-outline map নয় — সৎভাবে বলা হচ্ছে)
+- আসল ৬৪ জেলার সীমানা polygon দিয়ে choropleth map (geoBoundaries gbOpen ADM2, উৎস BBS/OCHA ROAP, CC BY 3.0 IGO — CREDITS.md দেখুন); কণ্ঠ বেশি হলে জেলার রং গাঢ়, নীরব জেলা অন্ধকার
 - Open-Meteo থেকে জেলার আবহাওয়া (key লাগে না)
-- পরে চাইলে geoBoundaries/BBS-OCHA boundary দিয়ে আসল আকৃতির map যোগ করা যাবে (CREDITS.md দেখুন)
 
 ### Phase 6 — উঠোন, যুগ, তুলনা, কোরাস (Courtyard, era, compare, chorus) ✅
 - দাদা-দাদি চরিত্রসহ উঠোন দৃশ্য, lip-sync
