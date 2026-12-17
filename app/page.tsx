@@ -9,7 +9,7 @@ import { SectionHead, Stat, EmptyState } from "@/components/ui";
 import { concepts, variants, recordings, districts, divisions, districtVoiceCount } from "@/lib/data";
 import { loadLiveBundle } from "@/lib/live-server";
 
-export const revalidate = 60;
+export const revalidate = 30;
 
 export default async function Home(){
   const live = await loadLiveBundle();

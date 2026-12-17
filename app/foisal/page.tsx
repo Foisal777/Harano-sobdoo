@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { defaultSettings, districts, divisions, concepts, variants, recordings } from "@/lib/data";
+import { defaultSettings, districts, divisions, concepts, variants, recordings, districtById } from "@/lib/data";
 import type { SiteSettings } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +31,8 @@ export default function AdminPage() {
     load();
   },[]);
   async function load(){ const r=await fetch("/api/admin/moderate"); if(r.ok){ const j=await r.json(); setAuthed(true); setPending(j.pending||[]); setAudit(j.audit||[]); setDemo(j.demo||null); } }
+  // নতুন কণ্ঠ জমা হলে বিনা রিফ্রেশেই প্যানেলে দেখা যাবে
+  useEffect(()=>{ if(!authed) return; const t=setInterval(load,15000); return ()=>clearInterval(t); },[authed]);
   async function login(e:React.FormEvent){ e.preventDefault();
     const r=await fetch("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});
     const j=await r.json(); if(j.ok){ setAuthed(true); setMsg(j.demo?"ডেমো অ্যাডমিন মোড — .env-এ ADMIN_EMAIL/ADMIN_PASSWORD সেট করুন।":""); load(); } else setMsg(j.message); }
@@ -76,14 +78,41 @@ export default function AdminPage() {
     </section>
     <section className="card"><h2 className="serifbn text-2xl mb-3">🎧 যাচাইয়ের সারি (moderation)</h2>
       {pending.length===0&&<p className="opacity-80">কোনো নতুন কণ্ঠ জমা পড়েনি।</p>}
-      {pending.map(p=><div key={p.id} className="py-3" style={{borderTop:"1px solid rgba(246,236,217,.15)"}}>
-        <p><strong>{p.fields.wordBn||p.fields.conceptText||"কণ্ঠ"}</strong> · {p.fields.speakerName} · {p.fields.voiceType==="dada"?"দাদার কণ্ঠ":"দাদির কণ্ঠ"} · {p.fields.districtId} · অবস্থা: {p.status} · {p.audioUrl?"🔊 অডিও সহ":"…"} · {((p.audioBytes??0)/1024).toFixed(0)}KB</p>
-        <div className="flex gap-2 mt-2 flex-wrap">
-          <button className="btn btn-green" onClick={()=>moderate(p.id,"approved")}>অনুমোদন</button>
-          <button className="btn btn-ghost" onClick={()=>moderate(p.id,"rejected")}>প্রত্যাখ্যান</button>
-          <button className="btn btn-ghost" onClick={()=>moderate(p.id,p.status,p.fields.voiceType==="dada"?"dadi":"dada")}>দাদা/দাদি বদলান</button>
-          <button className="btn btn-ghost" onClick={()=>moderate(p.id,"removed")}>মুছুন</button>
-        </div></div>)}
+      {pending.map(p=>{
+        const d=p.fields.districtId?districtById(p.fields.districtId):undefined;
+        const ageBn={child:"শিশু",young:"তরুণ",middle:"মাঝবয়সী",elder:"প্রবীণ"}[p.fields.ageGroup||""]||p.fields.ageGroup||"";
+        const genBn={grandparent:"দাদা-দাদি প্রজন্ম",parent:"বাবা-মা প্রজন্ম",child:"নতুন প্রজন্ম"}[p.fields.generation||""]||"";
+        return <div key={p.id} className="py-4" style={{borderTop:"1px solid rgba(246,236,217,.15)"}}>
+          <div className="flex gap-2 flex-wrap items-center">
+            <strong className="serifbn text-xl">“{p.fields.wordBn||p.fields.conceptText||"কণ্ঠ"}”</strong>
+            <span className="badge">{p.fields.voiceType==="dada"?"👴 দাদার কণ্ঠ":"👵 দাদির কণ্ঠ"}</span>
+            <span className="badge badge-green">{d?.nameBn||p.fields.districtId||"জেলা নেই"}</span>
+            {p.source==="db"?<span className="badge">🗄️ ডাটাবেস</span>:<span className="badge">💻 ইন-মেমরি</span>}
+            <span className="badge">{p.status==="pending"?"⏳ যাচাই বাকি":p.status}</span>
+            {p.createdAt&&<span className="text-xs opacity-70">{new Date(p.createdAt).toLocaleString("bn-BD",{dateStyle:"medium",timeStyle:"short"})}</span>}
+          </div>
+          <p className="text-sm opacity-85 mt-1.5">
+            🎤 {p.fields.speakerName||"নাম নেই"}
+            {ageBn&&` · ${ageBn}`}
+            {p.fields.gender&&` · ${{male:"পুরুষ",female:"নারী",other:"অন্য"}[p.fields.gender]||p.fields.gender}`}
+            {genBn&&` · ${genBn}`}
+            {p.fields.occupation&&` · পেশা: ${p.fields.occupation}`}
+            {p.fields.durationSeconds&&` · ⏱ ${p.fields.durationSeconds} সেকেন্ড`}
+            {((p.audioBytes??0)>0)&&` · ${(p.audioBytes!/1024).toFixed(0)}KB`}
+          </p>
+          {p.fields.conceptText&&<p className="text-sm opacity-75">ধারণা: {p.fields.conceptText}</p>}
+          {/* অ্যাডমিন এখন সত্যিই শুনতে পারবেন — এটাই মূল যাচাই */}
+          {p.audioUrl
+            ? <div className="mt-2"><audio controls preload="metadata" src={p.audioUrl} className="w-full" style={{minHeight:44}}
+                aria-label={`কণ্ঠ শুনুন — ${p.fields.speakerName||""}`}/></div>
+            : <p className="mt-2 text-sm" role="alert">⚠ অডিও পাওয়া যায়নি — শুধু তথ্য দেখা যাচ্ছে। (স্টোরেজ কনফিগ যাচাই করুন)</p>}
+          <div className="flex gap-2 mt-3 flex-wrap">
+            <button className="btn btn-green" onClick={()=>moderate(p.id,"approved")}>✅ অনুমোদন — সাইটে লাইভ</button>
+            <button className="btn btn-ghost" onClick={()=>moderate(p.id,"rejected")}>❌ প্রত্যাখ্যান</button>
+            <button className="btn btn-ghost" onClick={()=>moderate(p.id,p.status,p.fields.voiceType==="dada"?"dadi":"dada")}>দাদা/দাদি বদলান</button>
+            <button className="btn btn-danger btn-sm" onClick={()=>moderate(p.id,"removed")}>🗑 মুছুন</button>
+          </div>
+        </div>;})}
     </section>
     <section className="card"><h2 className="serifbn text-2xl">🔗 ফুটার সোশ্যাল লিংক</h2>
       {(["facebook","youtube","instagram","tiktok","whatsapp"] as const).map(k=><div key={k}><label>{k}</label>

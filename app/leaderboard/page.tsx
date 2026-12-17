@@ -5,7 +5,7 @@ import { divisions, districts, districtVoiceCount, variants, recordings } from "
 import UserLeaderboard from "@/components/UserLeaderboard";
 import { loadLiveBundle } from "@/lib/live-server";
 
-export const revalidate = 60;
+export const revalidate = 30;
 
 export default async function Leaderboard(){
   const live=await loadLiveBundle();
