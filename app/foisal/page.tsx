@@ -1,0 +1,72 @@
+"use client";
+import { useEffect, useState } from "react";
+import { defaultSettings, districts, divisions, concepts, variants, recordings } from "@/lib/data";
+import type { SiteSettings } from "@/lib/types";
+export const dynamic = "force-dynamic";
+export default function AdminPage() {
+  const [authed,setAuthed]=useState(false),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[msg,setMsg]=useState("");
+  const [pending,setPending]=useState<any[]>([]),[audit,setAudit]=useState<string[]>([]);
+  const [settings,setSettings]=useState<SiteSettings>(defaultSettings);
+  const [newPlace,setNewPlace]=useState("");
+  useEffect(()=>{ document.title="অ্যাডমিন — হারানো শব্দ";
+    try{ const raw=localStorage.getItem("hs-settings"); if(raw) setSettings({...defaultSettings,...JSON.parse(raw)}); }catch{}
+    load();
+  },[]);
+  async function load(){ const r=await fetch("/api/admin/moderate"); if(r.ok){ const j=await r.json(); setAuthed(true); setPending(j.pending||[]); setAudit(j.audit||[]); } }
+  async function login(e:React.FormEvent){ e.preventDefault();
+    const r=await fetch("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});
+    const j=await r.json(); if(j.ok){ setAuthed(true); setMsg(j.demo?"ডেমো অ্যাডমিন মোড — .env-এ ADMIN_EMAIL/ADMIN_PASSWORD সেট করুন।":""); load(); } else setMsg(j.message); }
+  async function moderate(id:string,status:string,voiceType?:string){
+    await fetch("/api/admin/moderate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,status,voiceType})}); load(); }
+  function saveSettings(){ localStorage.setItem("hs-settings",JSON.stringify(settings)); setMsg("সেটিংস সংরক্ষিত — ফুটারে সোশ্যাল আইকন আপডেট হবে। (Production-এ site_settings টেবিলে যাবে)"); }
+  if(!authed) return <div className="card max-w-md mx-auto mt-10">
+    <h1 className="serifbn text-3xl">🔐 অ্যাডমিন প্রবেশ</h1>
+    <p className="opacity-80 mt-2">শুধু অ্যাডমিনের জন্য।</p>
+    <form onSubmit={login}>
+      <label>ইমেইল</label><input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="username"/>
+      <label>পাসওয়ার্ড</label><input type="password" value={password} onChange={e=>setPassword(e.target.value)} required autoComplete="current-password"/>
+      <button className="btn w-full justify-center mt-5" type="submit">প্রবেশ করুন</button>
+    </form>{msg&&<p className="mt-3" role="alert">{msg}</p>}</div>;
+  return <div className="flex flex-col gap-6">
+    <div className="flex items-center gap-3 flex-wrap"><h1 className="serifbn text-3xl">🛠️ অ্যাডমিন প্যানেল</h1>
+      <button className="btn btn-ghost ml-auto" onClick={async()=>{await fetch("/api/admin/login",{method:"DELETE"});setAuthed(false);}}>লগআউট</button></div>
+    {msg&&<p className="card" role="status">{msg}</p>}
+    <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      {[["বিভাগ",divisions.length],["জেলা",districts.length],["ধারণা",concepts.length],["রূপ",variants.length],["কণ্ঠ (ডেমো)",recordings.length],["যাচাই বাকি",pending.filter(p=>p.status==="pending").length]].map(([k,n])=>
+        <div key={k} className="card text-center"><p className="text-3xl font-bold">{n}</p><p className="opacity-75">{k}</p></div>)}
+    </section>
+    <section className="card"><h2 className="serifbn text-2xl mb-3">🎧 যাচাইয়ের সারি (moderation)</h2>
+      {pending.length===0&&<p className="opacity-80">কোনো নতুন কণ্ঠ জমা পড়েনি।</p>}
+      {pending.map(p=><div key={p.id} className="py-3" style={{borderTop:"1px solid rgba(246,236,217,.15)"}}>
+        <p><strong>{p.fields.wordBn||p.fields.conceptText||"কণ্ঠ"}</strong> · {p.fields.speakerName} · {p.fields.voiceType==="dada"?"দাদার কণ্ঠ":"দাদির কণ্ঠ"} · {p.fields.districtId} · অবস্থা: {p.status} · {(p.audioBytes/1024).toFixed(0)}KB</p>
+        <div className="flex gap-2 mt-2 flex-wrap">
+          <button className="btn btn-green" onClick={()=>moderate(p.id,"approved")}>অনুমোদন</button>
+          <button className="btn btn-ghost" onClick={()=>moderate(p.id,"rejected")}>প্রত্যাখ্যান</button>
+          <button className="btn btn-ghost" onClick={()=>moderate(p.id,p.status,p.fields.voiceType==="dada"?"dadi":"dada")}>দাদা/দাদি বদলান</button>
+          <button className="btn btn-ghost" onClick={()=>moderate(p.id,"removed")}>মুছুন</button>
+        </div></div>)}
+    </section>
+    <section className="card"><h2 className="serifbn text-2xl">🔗 ফুটার সোশ্যাল লিংক</h2>
+      {(["facebook","youtube","instagram","tiktok","whatsapp"] as const).map(k=><div key={k}><label>{k}</label>
+        <input value={settings[k]} onChange={e=>setSettings({...settings,[k]:e.target.value})} placeholder="https://… (খালি রাখলে আইকন লুকানো থাকবে)"/></div>)}
+      <h3 className="serifbn text-xl mt-5">ফিচার ফ্ল্যাগ (পরবর্তী ধাপ)</h3>
+      {([["ar","AR শব্দ খোঁজা"],["aiDialectGuess","AI ভাষার DNA (বিনোদন)"],["aiTranslator","AI অনুবাদক"]] as const).map(([k,label])=>
+        <label key={k} className="flex gap-2 items-center" style={{fontWeight:400}}>
+          <input type="checkbox" style={{width:22,height:22,minHeight:22}} checked={settings.flags[k]}
+            onChange={e=>setSettings({...settings,flags:{...settings.flags,[k]:e.target.checked}})}/> {label}</label>)}
+      <button className="btn mt-4" onClick={saveSettings}>সেটিংস সংরক্ষণ</button>
+    </section>
+    <section className="card"><h2 className="serifbn text-2xl">📍 জায়গা যোগ করুন</h2>
+      <p className="opacity-80">ইউনিয়ন/গ্রাম/থানা যোগের অনুরোধ এখানে নোট করুন; production-এ locations টেবিলে সংরক্ষিত হয়।</p>
+      <label>নতুন জায়গার নাম</label><input value={newPlace} onChange={e=>setNewPlace(e.target.value)} placeholder="যেমন: চর আলেকজান্ডার ইউনিয়ন, লক্ষ্মীপুর"/>
+      <button className="btn btn-ghost mt-3" onClick={()=>{setMsg(`নোট করা হয়েছে: ${newPlace}`);setNewPlace("");}}>যোগ করুন</button>
+      <h3 className="serifbn text-xl mt-5">⭐ ফিচার্ড শব্দ</h3>
+      <p>{concepts.filter(c=>settings.featuredConceptIds.includes(c.id)).map(c=>c.textBn).join(" · ")}</p>
+      <h3 className="serifbn text-xl mt-5">🧹 ডেমো তথ্য</h3>
+      <p className="opacity-85">ডেমো শব্দ/কণ্ঠ is_demo হিসেবে চিহ্নিত। SQL-এ এক লাইনে মোছা যায়: <code>delete from recordings where is_demo; delete from variants where is_demo; delete from concepts where is_demo;</code></p>
+    </section>
+    <section className="card"><h2 className="serifbn text-2xl mb-2">📜 অডিট লগ ও রিপোর্ট</h2>
+      {audit.length===0?<p className="opacity-80">এখনো কোনো ঘটনা নেই।</p>:audit.map((a,i)=><p key={i} className="text-sm py-1">{a}</p>)}
+    </section>
+  </div>;
+}

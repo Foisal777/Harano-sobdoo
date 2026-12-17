@@ -1,0 +1,63 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { defaultSettings } from "@/lib/data";
+import type { SiteSettings } from "@/lib/types";
+
+export function useSettings(): SiteSettings {
+  const [s, setS] = useState<SiteSettings>(defaultSettings);
+  useEffect(() => { try { const raw = localStorage.getItem("hs-settings"); if (raw) setS({ ...defaultSettings, ...JSON.parse(raw) }); } catch {} }, []);
+  return s;
+}
+const nav = [["/","হোম"],["/map","মানচিত্র"],["/record","কণ্ঠ দিন"],["/compare","তুলনা"],["/game","খেলা"],["/leaderboard","লিডারবোর্ড"],["/vault","ভল্ট"],["/indigenous","আদিবাসী ভাষা"]];
+export function Header() {
+  const [en, setEn] = useState(false);
+  useEffect(() => { setEn(localStorage.getItem("hs-lang") === "en"); }, []);
+  return (
+    <header className="sticky top-0 z-40 backdrop-blur" style={{background:"rgba(16,20,42,.88)",borderBottom:"1px solid rgba(232,163,61,.3)"}}>
+      <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3 flex-wrap">
+        <Link href="/" className="flex items-center gap-2 no-underline" style={{color:"var(--cream)"}}>
+          <span aria-hidden className="text-2xl firefly">🏮</span>
+          <span className="serifbn text-xl font-bold">হারানো শব্দ</span>
+          <span className="hidden sm:inline text-sm opacity-70">Harano Shobdo</span>
+        </Link>
+        <nav className="flex gap-1 flex-wrap ml-auto" aria-label="প্রধান মেনু">
+          {nav.map(([href,label]) => <Link key={href} href={href} className="px-3 py-2 rounded-full text-sm no-underline" style={{color:"var(--cream)",minHeight:44,display:"inline-flex",alignItems:"center"}}>{label}</Link>)}
+          <button className="px-3 py-2 rounded-full text-sm" style={{minHeight:44,border:"1px solid rgba(246,236,217,.4)",background:"transparent",color:"var(--cream)"}}
+            onClick={() => { const v=!en; setEn(v); localStorage.setItem("hs-lang", v?"en":"bn"); document.documentElement.lang = v?"en":"bn"; }}>{en?"বাংলা":"EN"}</button>
+        </nav>
+      </div>
+      <div className="gamchha" aria-hidden />
+    </header>
+  );
+}
+const socialMeta: [keyof SiteSettings, string, string][] = [
+  ["facebook","Facebook","f"],["youtube","YouTube","▶"],["instagram","Instagram","◎"],["tiktok","TikTok","♪"],["whatsapp","WhatsApp","✆"],
+];
+export function Footer() {
+  const s = useSettings();
+  const links = socialMeta.filter(([k]) => typeof s[k] === "string" && (s[k] as string).trim());
+  return (
+    <footer className="mt-16 safe-bottom" style={{borderTop:"1px solid rgba(232,163,61,.3)",background:"rgba(10,13,28,.9)"}}>
+      <svg viewBox="0 0 1200 70" className="w-full block" aria-hidden preserveAspectRatio="none" style={{height:56}}>
+        <path d="M0,70 L0,45 Q120,25 240,42 T480,38 T720,44 T960,34 T1200,42 L1200,70 Z" fill="#0d3b26"/>
+        <g fill="#081f14"><rect x="150" y="18" width="46" height="26"/><path d="M142,20 L173,4 L204,20 Z"/><rect x="880" y="20" width="40" height="24"/><path d="M873,22 L900,7 L927,22 Z"/><circle cx="560" cy="22" r="17"/><rect x="556" y="30" width="8" height="16"/></g>
+      </svg>
+      <div className="max-w-6xl mx-auto px-4 py-8 flex flex-col gap-4">
+        <div className="flex flex-wrap gap-4 items-center">
+          <span className="serifbn font-bold">🏮 হারানো শব্দ</span>
+          <Link href="/privacy">গোপনীয়তা নীতি</Link><Link href="/terms">শর্তাবলি</Link><Link href="/map">মানচিত্র</Link><Link href="/record">কণ্ঠ দিন</Link>
+          {links.length>0 && <span className="flex gap-2 ml-auto">{links.map(([k,label,icon]) => (
+            <a key={k} href={s[k] as string} target="_blank" rel="noreferrer" aria-label={label} title={label}
+              className="inline-flex items-center justify-center rounded-full no-underline" style={{width:44,height:44,border:"1px solid rgba(232,163,61,.6)",color:"var(--lantern)",fontWeight:700}}>{icon}</a>))}</span>}
+        </div>
+        <p className="text-sm opacity-75">বাংলাদেশের প্রতিটি পাড়ার কণ্ঠ বাঁচিয়ে রাখার জীবন্ত আর্কাইভ। ডেমো তথ্য স্পষ্টভাবে চিহ্নিত।</p>
+        <p className="text-sm">© {new Date().getFullYear()} <strong>FS Foisal Studios</strong></p>
+      </div>
+    </footer>
+  );
+}
+export function DemoNotice() {
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL) return null;
+  return <div className="card" role="note" style={{borderColor:"rgba(232,163,61,.7)"}}>🌾 <strong>ডেমো মোড:</strong> ডেটাবেস এখনো সংযুক্ত হয়নি — নমুনা শব্দ ও ডেমো কণ্ঠ দেখানো হচ্ছে। Supabase সংযোগ দিলে আসল তথ্য আসবে (README দেখুন)।</div>;
+}
