@@ -23,7 +23,8 @@ export default function Home(){
         <h1 className="serifbn text-4xl sm:text-6xl mt-1">হারানো শব্দ</h1>
         <p className="mt-3 text-lg opacity-90 max-w-2xl">একই কথা, পাড়ায় পাড়ায় আলাদা শব্দ — দাদা-দাদির কণ্ঠে বাঁচিয়ে রাখি বাংলাদেশের মুখের ভাষা। লগইন ছাড়াই শুনুন, রেকর্ড করুন, ভোট দিন।</p>
         <div className="flex gap-3 mt-5 flex-wrap">
-          <Link className="btn" href="/record">🎙️ কণ্ঠ দিন</Link>
+          <Link className="btn" href="/courtyard/sylhet">🏮 উঠানে যান — দাদা-দাদির কাছে</Link>
+          <Link className="btn btn-ghost" href="/record">🎙️ কণ্ঠ দিন</Link>
           <Link className="btn btn-green" href="/map">🗺️ মানচিত্রে ঘুরুন</Link>
           <Link className="btn btn-ghost" href="/game">🎲 আন্দাজ করো কোন জেলা</Link>
         </div>

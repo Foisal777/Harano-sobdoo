@@ -45,7 +45,7 @@ export default async function DistrictPage({params}:{params:Promise<{slug:string
           ?<p className="mt-3">🌑 এই জেলা এখনো অন্ধকার। প্রথম কণ্ঠ দিয়ে আলো জ্বালান।</p>
           :<p className="mt-3">🏮 বটগাছ বড় হচ্ছে — আরও কণ্ঠ দিলে আরও ছায়া।</p>}
         <div className="flex gap-3 mt-4 flex-wrap">
-          <Link className="btn" href={`/courtyard/${d.slug}`}>🏮 উঠানে ঢুকুন</Link>
+          <Link className="btn" href={`/courtyard/${d.slug}`}>🏮 উঠানে যান — দাদা-দাদির কাছে</Link>
           <Link className="btn btn-ghost" href="/record">এই জেলার কণ্ঠ দিন</Link>
           <Link className="btn btn-ghost" href="/compare">অন্য জেলার সঙ্গে তুলনা</Link>
         </div>

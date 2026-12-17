@@ -97,3 +97,24 @@ color:var(--cream);border:1px solid rgba(246,236,217,.3);cursor:pointer}
 -webkit-background-clip:text;background-clip:text;color:transparent}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .safe-bottom{padding-bottom:env(safe-area-inset-bottom)}
+
+/* দাদা-দাদি ও গ্রামীণ জীবন */
+@keyframes hs-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+@keyframes hs-breathe{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@keyframes hs-gesture{from{transform:rotate(0deg)}to{transform:rotate(-13deg)}}
+@keyframes hs-fan{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+@keyframes hs-kula{0%,100%{transform:rotate(-2.4deg) translateY(0)}50%{transform:rotate(2.4deg) translateY(-4px)}}
+@keyframes hs-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+@keyframes hs-peck{0%,55%,100%{transform:rotate(0deg)}70%,85%{transform:rotate(26deg)}}
+@keyframes hs-steam{0%{opacity:0;transform:translateY(4px)}40%{opacity:.8}100%{opacity:0;transform:translateY(-8px)}}
+@keyframes hs-sway2{from{transform:rotate(-2deg)}to{transform:rotate(2.2deg)}}
+.hs-eyes{animation:hs-blink 4.6s infinite;transform-box:fill-box}
+.hs-breathe{animation:hs-breathe 3.2s ease-in-out infinite alternate}
+.hs-speaking .hs-arm{animation:hs-gesture .85s ease-in-out infinite alternate;transform-box:fill-box}
+.hs-fan{animation:hs-fan 1.9s ease-in-out infinite alternate;transform-box:fill-box}
+.hs-kula{animation:hs-kula 2.6s ease-in-out infinite;transform-box:fill-box}
+.hs-bob{animation:hs-bob 3.4s ease-in-out infinite;transform-box:fill-box}
+.hs-peck{animation:hs-peck 2.8s ease-in-out infinite;transform-box:fill-box}
+.hs-steam{animation:hs-steam 2.2s ease-in-out infinite}
+.hs-sway{animation:hs-sway2 4.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:top center}
+@media (prefers-reduced-motion: reduce){.hs-eyes,.hs-breathe,.hs-fan,.hs-kula,.hs-bob,.hs-peck,.hs-steam,.hs-sway,.hs-speaking .hs-arm{animation:none !important}}

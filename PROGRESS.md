@@ -89,3 +89,5 @@ There are two kinds of "done": ✅ in-app done (works in demo mode, no accounts)
 - Admin /foisal: stat cards + division/voice-type charts (/admin still 404, no public link)
 - SEO/OG metadata, PWA manifest + icon + shortcuts, skip link, reduced-motion respected
 - Verified: typecheck + build pass, production routes 200, /admin 404, vote/vault APIs OK. Demo limits unchanged.
+
+- দাদা-দাদি বড় করে সামনে (হোম হিরো + উঠান), ট্যাপে কথা বলে, মুদির দোকান ও গ্রামীণ জীবন যোগ।
