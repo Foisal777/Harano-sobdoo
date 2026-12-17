@@ -1,4 +1,5 @@
 "use client";
+import { Portrait } from "@/components/Characters";
 
 /**
  * Recorder — কণ্ঠ পাঠান। First step is always the voice card:
@@ -365,7 +366,7 @@ export default function Recorder({ conceptId, variantId, districtId, onDone }: R
           <button type="button" onClick={() => chooseVoice("dada")} aria-pressed={voiceType === "dada"}
             className={`min-h-[132px] rounded-3xl p-5 text-left ring-4 transition active:scale-[0.99] ${
               voiceType === "dada" ? "bg-emerald-800 text-white ring-emerald-600" : "bg-white text-emerald-950 ring-emerald-900/10"}`}>
-            <span className="text-5xl block" aria-hidden>👴</span>
+            <Portrait type="dada" className="w-24 h-24 mx-auto" />
             <span className="block text-2xl font-bold mt-2">ছেলে: দাদার কণ্ঠ</span>
             <span className={`block mt-1 ${voiceType === "dada" ? "text-emerald-100" : "text-emerald-900/65"}`}>
               দাদা / নানা / বয়স্ক পুরুষের মুখের ভাষা
@@ -375,7 +376,7 @@ export default function Recorder({ conceptId, variantId, districtId, onDone }: R
           <button type="button" onClick={() => chooseVoice("dadi")} aria-pressed={voiceType === "dadi"}
             className={`min-h-[132px] rounded-3xl p-5 text-left ring-4 transition active:scale-[0.99] ${
               voiceType === "dadi" ? "bg-rose-800 text-white ring-rose-500" : "bg-white text-emerald-950 ring-emerald-900/10"}`}>
-            <span className="text-5xl block" aria-hidden>👵</span>
+            <Portrait type="dadi" className="w-24 h-24 mx-auto" />
             <span className="block text-2xl font-bold mt-2">মেয়ে: দাদির কণ্ঠ</span>
             <span className={`block mt-1 ${voiceType === "dadi" ? "text-rose-100" : "text-emerald-900/65"}`}>
               দাদি / নানি / বয়স্ক নারীর মুখের ভাষা

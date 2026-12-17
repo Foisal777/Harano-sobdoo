@@ -1,4 +1,5 @@
 "use client";
+import { Dada, Dadi } from "./Characters";
 
 /**
  * Courtyard — হারানো শব্দের প্রাণ: গ্রামের উঠানে দাদা-দাদির মুখে আঞ্চলিক শব্দ।
@@ -164,111 +165,6 @@ function TerrainBackdrop({ terrain, night, era }: { terrain: Terrain; night: boo
 }
 
 /* ------------------------------------------------------------------ */
-/* Characters                                                          */
-/* ------------------------------------------------------------------ */
-function Dada({ speaking, mouthRef }: { speaking: boolean; mouthRef: React.RefObject<SVGEllipseElement | null> }) {
-  return (
-    <g className={speaking ? "hs-speaking" : undefined} transform="translate(318 300)">
-      {/* লাঠি */}
-      <path d="M52 62 q14 -4 10 -22" stroke="#7a5230" strokeWidth="6" fill="none" strokeLinecap="round" />
-      <path d="M52 62 L60 138" stroke="#7a5230" strokeWidth="6" strokeLinecap="round" />
-      {/* লুঙ্গি (চেক) */}
-      <path d="M-26 66 h52 l8 72 h-68z" fill="url(#hs-lungi)" stroke="#2e5e4e" strokeWidth="2" />
-      <path d="M-26 66 h52 l2 12 h-56z" fill="#2e5e4e" opacity="0.55" />
-      {/* পা ও স্যান্ডেল */}
-      <rect x="-20" y="136" width="11" height="16" rx="4" fill="#a9744f" />
-      <rect x="10" y="136" width="11" height="16" rx="4" fill="#a9744f" />
-      <ellipse cx="-14" cy="155" rx="15" ry="5" fill="#5d4630" /><ellipse cx="17" cy="155" rx="15" ry="5" fill="#5d4630" />
-      <g className="hs-breathe">
-        {/* পাঞ্জাবি */}
-        <path d="M-30 70 q-4 -58 14 -72 h32 q18 14 14 72z" fill="#f3ead2" stroke="#cbbd97" strokeWidth="2" />
-        <path d="M0 -2 v66" stroke="#cbbd97" strokeWidth="2" />
-        {[-0, 16, 32, 48].map((y) => <circle key={y} cx="0" cy={8 + y} r="2.4" fill="#8a7a52" />)}
-        {/* গামছা কাঁধে */}
-        <path d="M-30 -2 q-8 40 2 76 l16 -4 q-8 -38 -4 -70z" fill="url(#hs-gamchha)" opacity="0.95" />
-        {/* বাঁ হাত */}
-        <path d="M-28 4 q-20 26 -14 54" stroke="#efe3c4" strokeWidth="15" fill="none" strokeLinecap="round" />
-        <circle cx="-41" cy="62" r="8" fill="#a9744f" />
-        {/* ডান হাত — কথা বললে নড়ে */}
-        <g className="hs-arm" style={{ transformOrigin: "26px 2px" }}>
-          <path d="M27 2 q22 22 25 58" stroke="#efe3c4" strokeWidth="15" fill="none" strokeLinecap="round" />
-          <circle cx="53" cy="64" r="8.5" fill="#a9744f" />
-        </g>
-        {/* মাথা */}
-        <circle cx="0" cy="-34" r="27" fill="#b9835a" />
-        {/* সাদা দাড়ি */}
-        <path d="M-24 -26 q-4 44 24 52 q28 -8 24 -52 q-12 12 -24 12 q-12 0 -24 -12z" fill="#f5f2ea" />
-        {/* টুপি */}
-        <path d="M-26 -44 a27 27 0 0 1 52 0 l0 6 h-52z" fill="#fdfbf4" stroke="#d8d2c0" strokeWidth="2" />
-        {[-16, -8, 0, 8, 16].map((x) => <circle key={x} cx={x} cy="-52" r="2" fill="#cfc7ac" />)}
-        {/* চশমা ও চোখ */}
-        <g className="hs-eyes" style={{ transformOrigin: "0px -36px" }}>
-          <circle cx="-11" cy="-36" r="3.2" fill="#26221c" /><circle cx="11" cy="-36" r="3.2" fill="#26221c" />
-        </g>
-        <circle cx="-11" cy="-36" r="9" fill="none" stroke="#4a4033" strokeWidth="2.2" />
-        <circle cx="11" cy="-36" r="9" fill="none" stroke="#4a4033" strokeWidth="2.2" />
-        <path d="M-2 -36 h4 M-20 -38 l-6 -3 M20 -38 l6 -3" stroke="#4a4033" strokeWidth="2.2" />
-        <path d="M-19 -49 q8 -4 15 -1 M4 -50 q8 -3 15 1" stroke="#e8e2d2" strokeWidth="3.4" fill="none" strokeLinecap="round" />
-        <path d="M0 -34 q3 8 -1 12" stroke="#96683f" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-        {/* মুখ — লিপ-সিঙ্ক */}
-        <ellipse ref={mouthRef} cx="0" cy="-13" rx="7" ry="4.5" fill="#7c3f36"
-          style={{ transformOrigin: "center", transformBox: "fill-box", transform: "scaleY(0.25)" }} />
-      </g>
-    </g>
-  );
-}
-
-function Dadi({ speaking, mouthRef }: { speaking: boolean; mouthRef: React.RefObject<SVGEllipseElement | null> }) {
-  return (
-    <g className={speaking ? "hs-speaking" : undefined} transform="translate(478 302)">
-      {/* শাড়ি */}
-      <path d="M-30 138 q-6 -86 12 -128 q10 -10 36 0 q18 42 12 128z" fill="#0f766e" />
-      <path d="M-30 138 q-6 -86 12 -128 l10 4 q-16 44 -12 124z" fill="#b91c4c" />
-      <path d="M-32 128 h64 l2 12 h-68z" fill="#b91c4c" />
-      <path d="M-32 128 h64" stroke="#f6c453" strokeWidth="3" />
-      {/* আঁচল বুকের ওপর দিয়ে */}
-      <path d="M18 -8 q-34 30 -44 74 l20 8 q12 -40 36 -66z" fill="#14919b" opacity="0.92" />
-      <path d="M18 -8 q-34 30 -44 74" stroke="#f6c453" strokeWidth="4" fill="none" />
-      {/* পা */}
-      <ellipse cx="-13" cy="152" rx="14" ry="5" fill="#5d4630" /><ellipse cx="15" cy="152" rx="14" ry="5" fill="#5d4630" />
-      <g className="hs-breathe" style={{ animationDelay: "0.7s" }}>
-        {/* বাঁ হাত + চুড়ি */}
-        <path d="M-24 2 q-22 30 -16 62" stroke="#0d6a62" strokeWidth="15" fill="none" strokeLinecap="round" />
-        <circle cx="-39" cy="68" r="8" fill="#a9744f" />
-        {[-4, 0, 4].map((o) => <circle key={o} cx={-41 + o * 0.4} cy={56 + o} r="6.5" fill="none" stroke="#f6c453" strokeWidth="2.6" />)}
-        {/* ডান হাত — কথা বললে নড়ে */}
-        <g className="hs-arm" style={{ transformOrigin: "24px 0px" }}>
-          <path d="M24 0 q24 26 20 60" stroke="#0d6a62" strokeWidth="15" fill="none" strokeLinecap="round" />
-          <circle cx="44" cy="64" r="8.5" fill="#a9744f" />
-          {[-4, 0, 4].map((o) => <circle key={o} cx={45} cy={52 + o} r="6.5" fill="none" stroke="#f6c453" strokeWidth="2.6" />)}
-        </g>
-        {/* মাথা */}
-        <circle cx="0" cy="-36" r="26" fill="#b9835a" />
-        {/* খোঁপা */}
-        <circle cx="24" cy="-52" r="11" fill="#3a332c" />
-        <circle cx="24" cy="-52" r="11" fill="none" stroke="#8a8378" strokeWidth="2" strokeDasharray="4 5" />
-        {/* আঁচল মাথার ওপর */}
-        <path d="M-27 -40 a27 27 0 0 1 50 -12 q6 26 -4 44 q2 -30 -14 -40 q-20 -10 -32 8z" fill="#0f766e" />
-        <path d="M-27 -40 a27 27 0 0 1 50 -12" stroke="#b91c4c" strokeWidth="5" fill="none" />
-        <circle cx="0" cy="-52" r="3.4" fill="#b91c4c" />
-        {/* চশমা ও চোখ */}
-        <g className="hs-eyes" style={{ transformOrigin: "0px -38px", animationDelay: "1.6s" }}>
-          <circle cx="-10" cy="-38" r="3.1" fill="#26221c" /><circle cx="11" cy="-38" r="3.1" fill="#26221c" />
-        </g>
-        <circle cx="-10" cy="-38" r="8.6" fill="none" stroke="#6b4a2b" strokeWidth="2.2" />
-        <circle cx="11" cy="-38" r="8.6" fill="none" stroke="#6b4a2b" strokeWidth="2.2" />
-        <path d="M-1 -38 h3" stroke="#6b4a2b" strokeWidth="2.2" />
-        <path d="M1 -36 q3 7 -1 11" stroke="#96683f" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-        <circle cx="-24" cy="-28" r="3" fill="#f6c453" /><circle cx="25" cy="-28" r="3" fill="#f6c453" />
-        {/* মুখ — লিপ-সিঙ্ক */}
-        <ellipse ref={mouthRef} cx="0" cy="-16" rx="6.4" ry="4.2" fill="#8a3b34"
-          style={{ transformOrigin: "center", transformBox: "fill-box", transform: "scaleY(0.25)" }} />
-      </g>
-    </g>
-  );
-}
-
-/* ------------------------------------------------------------------ */
 /* Main component                                                      */
 /* ------------------------------------------------------------------ */
 export default function Courtyard({ district, variant, recordings }: CourtyardProps) {
@@ -284,8 +180,8 @@ export default function Courtyard({ district, variant, recordings }: CourtyardPr
   const [reducedMotion, setReducedMotion] = useState(false);
   const [notice, setNotice] = useState<string>("");
 
-  const dadaMouth = useRef<SVGEllipseElement | null>(null);
-  const dadiMouth = useRef<SVGEllipseElement | null>(null);
+  const dadaMouth = useRef<SVGGElement | null>(null);
+  const dadiMouth = useRef<SVGGElement | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
   const gainRef = useRef<GainNode | null>(null);
   const filterRef = useRef<BiquadFilterNode | null>(null);
@@ -380,13 +276,9 @@ export default function Courtyard({ district, variant, recordings }: CourtyardPr
   }, [distance]);
 
   const setMouth = useCallback((who: VoiceType | "both", amp: number) => {
-    const v = Math.max(0.15, Math.min(1.9, 0.2 + amp * 1.9));
-    if (who === "dada" || who === "both") {
-      if (dadaMouth.current) dadaMouth.current.style.transform = `scaleY(${v})`;
-    }
-    if (who === "dadi" || who === "both") {
-      if (dadiMouth.current) dadiMouth.current.style.transform = `scaleY(${v})`;
-    }
+    const v = Math.max(0, Math.min(1, amp)).toFixed(2);
+    if (who !== "dadi") dadaMouth.current?.style.setProperty("--open", v);
+    if (who !== "dada") dadiMouth.current?.style.setProperty("--open", v);
   }, []);
 
   const stopAll = useCallback(() => {
